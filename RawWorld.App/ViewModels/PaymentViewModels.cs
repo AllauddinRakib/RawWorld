@@ -4,6 +4,7 @@ using System.Windows.Input;
 using RawWorld.App.Services;
 
 [QueryProperty(nameof(TotalAmount), "total")]
+[QueryProperty(nameof(CouponCode), "coupon")]
 public class PaymentViewModel : BaseViewModel
 {
     private readonly ApiService _api;
@@ -13,6 +14,7 @@ public class PaymentViewModel : BaseViewModel
     private bool _isNagadSelected;
 
     public decimal TotalAmount { get; set; }
+    public string? CouponCode { get; set; }
     public string CardNumber { get; set; } = "";
     public string CardExpiry { get; set; } = "";
     public string CardCvv { get; set; } = "";
@@ -110,12 +112,12 @@ public class PaymentViewModel : BaseViewModel
         await Task.Delay(2000);
 
         // Place the order
-        var order = await _api.PlaceOrderAsync(Address);
+        var order = await _api.PlaceOrderAsync(Address, string.IsNullOrWhiteSpace(CouponCode) ? null : CouponCode);
         IsBusy = false;
 
         if (order == null)
         {
-            await Shell.Current.DisplayAlert("Error", "Could not place order. Try again.", "OK");
+            await Shell.Current.DisplayAlert("Error", "Could not place order. It may be out of stock, or the coupon is no longer valid.", "OK");
             return;
         }
 

@@ -5,7 +5,7 @@
              Title="Products"
              BackgroundColor="#F5F5F5">
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
 
         <!-- Search Bar -->
         <Frame Grid.Row="0" Margin="12,12,12,6" Padding="0"
@@ -17,9 +17,25 @@
                        BackgroundColor="Transparent"/>
         </Frame>
 
+        <!-- Category + Sort Filters -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="12,0,12,6">
+            <Frame Padding="8,2" CornerRadius="10" HasShadow="True" BackgroundColor="White">
+                <Picker Title="Category"
+                        ItemsSource="{Binding CategoryFilters}"
+                        SelectedItem="{Binding SelectedCategory}"
+                        FontSize="13"/>
+            </Frame>
+            <Frame Grid.Column="1" Padding="8,2" CornerRadius="10" HasShadow="True" BackgroundColor="White">
+                <Picker Title="Sort by"
+                        ItemsSource="{Binding SortOptions}"
+                        SelectedItem="{Binding SelectedSort}"
+                        FontSize="13"/>
+            </Frame>
+        </Grid>
+
         <!-- Product List -->
-        <CollectionView Grid.Row="1" ItemsSource="{Binding Products}"
-                        Margin="12,6,12,12">
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Products}"
+                        Margin="12,0,12,12">
             <CollectionView.ItemsLayout>
                 <GridItemsLayout Orientation="Vertical" Span="2" HorizontalItemSpacing="8" VerticalItemSpacing="8"/>
             </CollectionView.ItemsLayout>
@@ -27,7 +43,14 @@
                 <DataTemplate>
                     <Frame Padding="0" CornerRadius="16"
                            HasShadow="True" BackgroundColor="White">
-                        <Grid RowDefinitions="140,Auto,Auto,Auto">
+                        <Grid RowDefinitions="140,Auto,Auto,Auto,Auto">
+
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                              Path=BindingContext.ViewDetailsCommand}"
+                                    CommandParameter="{Binding Id}"/>
+                            </Grid.GestureRecognizers>
 
                             <!-- Image Area -->
                             <BoxView Grid.Row="0"
@@ -52,10 +75,17 @@
                                    Text="{Binding Category}"
                                    FontSize="11"
                                    TextColor="Gray"
+                                   Margin="10,0,10,2"/>
+
+                            <!-- Rating -->
+                            <Label Grid.Row="3"
+                                   Text="{Binding RatingText}"
+                                   FontSize="11"
+                                   TextColor="#FF9800"
                                    Margin="10,0,10,4"/>
 
                             <!-- Price + Add Button -->
-                            <Grid Grid.Row="3"
+                            <Grid Grid.Row="4"
                                   ColumnDefinitions="*,Auto"
                                   Margin="10,0,10,10">
                                 <Label Text="{Binding Price, StringFormat='£{0:F2}'}"
@@ -73,6 +103,7 @@
                                         BackgroundColor="#4CAF50"
                                         TextColor="White"
                                         Padding="0"
+                                        IsEnabled="{Binding InStock}"
                                         Clicked="OnAddToCartClicked"
                                         CommandParameter="{Binding Id}"/>
                             </Grid>
@@ -98,7 +129,7 @@
         </CollectionView>
 
         <!-- Loading -->
-        <ActivityIndicator Grid.Row="1"
+        <ActivityIndicator Grid.Row="2"
                            IsRunning="{Binding IsBusy}"
                            IsVisible="{Binding IsBusy}"
                            Color="#4CAF50"

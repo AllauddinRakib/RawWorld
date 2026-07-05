@@ -1,4 +1,4 @@
-﻿namespace RawWorld.App.ViewModels;
+namespace RawWorld.App.ViewModels;
 
 using System.Collections.ObjectModel;
 using System.Windows.Input;
@@ -11,12 +11,15 @@ public class OrderListViewModel : BaseViewModel
     public ObservableCollection<OrderModel> Orders { get; } = [];
     public ICommand LoadCommand { get; }
     public ICommand LogoutCommand { get; }
+    public ICommand ViewDetailsCommand { get; }
 
     public OrderListViewModel(ApiService api)
     {
         _api = api;
         LoadCommand = new Command(async () => await Load());
         LogoutCommand = new Command(async () => await Logout());
+        ViewDetailsCommand = new Command<int>(async id =>
+            await Shell.Current.GoToAsync($"orderdetail?id={id}"));
     }
 
     private async Task Load()

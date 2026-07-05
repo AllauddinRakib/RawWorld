@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RawWorld.App.Pages.AdminDashboardPage"
+             Title="Admin — Dashboard"
+             BackgroundColor="#F5F5F5">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="16">
+
+            <!-- Headline Stats -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Frame Padding="16" CornerRadius="12" HasShadow="True" BackgroundColor="White">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Total Revenue" FontSize="12" TextColor="Gray"/>
+                        <Label Text="{Binding Dashboard.TotalRevenue, StringFormat='£{0:F2}'}"
+                               FontSize="22" FontAttributes="Bold" TextColor="#4CAF50"/>
+                    </VerticalStackLayout>
+                </Frame>
+                <Frame Grid.Column="1" Padding="16" CornerRadius="12" HasShadow="True" BackgroundColor="White">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Total Orders" FontSize="12" TextColor="Gray"/>
+                        <Label Text="{Binding Dashboard.TotalOrders}"
+                               FontSize="22" FontAttributes="Bold" TextColor="#1565C0"/>
+                    </VerticalStackLayout>
+                </Frame>
+            </Grid>
+
+            <!-- Orders by Status -->
+            <Label Text="Orders by Status" FontSize="17" FontAttributes="Bold"/>
+            <Frame Padding="12" CornerRadius="12" HasShadow="True" BackgroundColor="White">
+                <CollectionView ItemsSource="{Binding StatusBreakdown}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                                <Label Text="{Binding Key}" FontSize="14"/>
+                                <Label Grid.Column="1" Text="{Binding Value}" FontSize="14" FontAttributes="Bold"/>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Frame>
+
+            <!-- Top Products -->
+            <Label Text="Top Selling Products" FontSize="17" FontAttributes="Bold"/>
+            <Frame Padding="12" CornerRadius="12" HasShadow="True" BackgroundColor="White">
+                <CollectionView ItemsSource="{Binding Dashboard.TopProducts}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4">
+                                <Label Text="{Binding Name}" FontSize="14"/>
+                                <Label Grid.Column="1" Text="{Binding UnitsSold, StringFormat='{0} sold'}"
+                                       FontSize="12" TextColor="Gray" Margin="8,0"/>
+                                <Label Grid.Column="2" Text="{Binding Revenue, StringFormat='£{0:F2}'}"
+                                       FontSize="13" FontAttributes="Bold" TextColor="#4CAF50"/>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                    <CollectionView.EmptyView>
+                        <Label Text="No sales yet" TextColor="Gray" FontSize="13"/>
+                    </CollectionView.EmptyView>
+                </CollectionView>
+            </Frame>
+
+            <!-- Low Stock -->
+            <Label Text="Low Stock Alerts" FontSize="17" FontAttributes="Bold"/>
+            <Frame Padding="12" CornerRadius="12" HasShadow="True" BackgroundColor="White">
+                <CollectionView ItemsSource="{Binding Dashboard.LowStockProducts}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                                <Label Text="{Binding Name}" FontSize="14"/>
+                                <Label Grid.Column="1" Text="{Binding Stock, StringFormat='{0} left'}"
+                                       FontSize="13" FontAttributes="Bold" TextColor="#F44336"/>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                    <CollectionView.EmptyView>
+                        <Label Text="All products well stocked" TextColor="Gray" FontSize="13"/>
+                    </CollectionView.EmptyView>
+                </CollectionView>
+            </Frame>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#4CAF50"/>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -26,17 +26,25 @@ public static class MauiProgram
         // ViewModels
         builder.Services.AddTransient<LoginViewModel>();
         builder.Services.AddTransient<ProductListViewModel>();
+        builder.Services.AddTransient<ProductDetailViewModel>();
+        builder.Services.AddTransient<WishlistViewModel>();
         builder.Services.AddTransient<CartViewModel>();
         builder.Services.AddTransient<OrderListViewModel>();
+        builder.Services.AddTransient<OrderDetailViewModel>();
         builder.Services.AddTransient<AdminViewModel>();
+        builder.Services.AddTransient<AdminDashboardViewModel>();
         builder.Services.AddTransient<PaymentViewModel>();
         builder.Services.AddTransient<AdminProductViewModel>();
         // Pages
         builder.Services.AddTransient<LoginPage>();
         builder.Services.AddTransient<ProductListPage>();
+        builder.Services.AddTransient<ProductDetailPage>();
+        builder.Services.AddTransient<WishlistPage>();
         builder.Services.AddTransient<CartPage>();
         builder.Services.AddTransient<OrderListPage>();
+        builder.Services.AddTransient<OrderDetailPage>();
         builder.Services.AddTransient<AdminPage>();
+        builder.Services.AddTransient<AdminDashboardPage>();
         builder.Services.AddTransient<RegisterViewModel>();
         builder.Services.AddTransient<RegisterPage>();
         builder.Services.AddTransient<PaymentPage>();
