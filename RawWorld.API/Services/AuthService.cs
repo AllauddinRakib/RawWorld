@@ -22,21 +22,33 @@ public class AuthService(AppDbContext db, IConfiguration cfg) : IAuthService
 {
     public async Task<AuthResponseDto?> RegisterAsync(RegisterDto dto)
     {
-        if (await db.Users.AnyAsync(u => u.Email == dto.Email)) return null;
+        var email = dto.Email.Trim().ToLowerInvariant();
+        if (await db.Users.AnyAsync(u => u.Email == email)) return null;
+
         var user = new User
         {
-            FullName = dto.FullName,
-            Email = dto.Email,
+            FullName = dto.FullName.Trim(),
+            Email = email,
             PasswordHash = BCrypt.HashPassword(dto.Password)
         };
         db.Users.Add(user);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Two concurrent registrations raced past the AnyAsync check above;
+            // the unique index on Email is the real guard, this just makes the loser fail cleanly.
+            return null;
+        }
         return await IssueTokens(user);
     }
 
     public async Task<AuthResponseDto?> LoginAsync(LoginDto dto)
     {
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
+        var email = dto.Email.Trim().ToLowerInvariant();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
         if (user == null || !BCrypt.Verify(dto.Password, user.PasswordHash)) return null;
         return await IssueTokens(user);
     }

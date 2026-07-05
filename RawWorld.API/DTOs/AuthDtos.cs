@@ -1,6 +1,16 @@
-﻿namespace RawWorld.API.DTOs;
+namespace RawWorld.API.DTOs;
 
-public record RegisterDto(string FullName, string Email, string Password);
-public record LoginDto(string Email, string Password);
+using System.ComponentModel.DataAnnotations;
+
+public record RegisterDto(
+    [Required, StringLength(100, MinimumLength = 2)] string FullName,
+    [Required, EmailAddress, StringLength(255)] string Email,
+    [Required, StringLength(100, MinimumLength = 8)] string Password);
+
+public record LoginDto(
+    [Required, EmailAddress, StringLength(255)] string Email,
+    [Required] string Password);
+
 public record AuthResponseDto(string AccessToken, string RefreshToken, string Role);
-public record RefreshDto(string RefreshToken);
+
+public record RefreshDto([Required] string RefreshToken);

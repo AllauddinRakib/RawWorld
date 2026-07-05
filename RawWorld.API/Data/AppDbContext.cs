@@ -34,7 +34,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> opts) : DbContext(opts)
          .IsUnique();
 
         m.Entity<Coupon>()
+         .Property(c => c.Code)
+         .HasMaxLength(40);
+        m.Entity<Coupon>()
          .HasIndex(c => c.Code)
+         .IsUnique();
+
+        m.Entity<User>()
+         .Property(u => u.Email)
+         .HasMaxLength(255);
+        m.Entity<User>()
+         .HasIndex(u => u.Email)
+         .IsUnique();
+
+        m.Entity<RefreshToken>()
+         .Property(r => r.Token)
+         .HasMaxLength(200);
+        m.Entity<RefreshToken>()
+         .HasIndex(r => r.Token)
          .IsUnique();
 
         m.Entity<Product>()

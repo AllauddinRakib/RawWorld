@@ -70,6 +70,8 @@ public class ProductService(AppDbContext db) : IProductService
         AssignImages(p, dto.ImageUrls);
         db.Products.Add(p);
         await db.SaveChangesAsync();
+        if (p.CategoryId.HasValue)
+            await db.Entry(p).Reference(x => x.Category).LoadAsync();
         return (await ToDtosAsync([p]))[0];
     }
 

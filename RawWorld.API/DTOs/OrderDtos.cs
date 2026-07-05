@@ -1,6 +1,10 @@
 namespace RawWorld.API.DTOs;
 
-public record PlaceOrderDto(string Address, string? CouponCode);
+using System.ComponentModel.DataAnnotations;
+
+public record PlaceOrderDto(
+    [Required, StringLength(500, MinimumLength = 5)] string Address,
+    [StringLength(40)] string? CouponCode);
 
 public record OrderStatusEntryDto(string Status, string? Note, DateTime ChangedAt);
 

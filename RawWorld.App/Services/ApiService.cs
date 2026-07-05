@@ -7,13 +7,28 @@ using RawWorld.App.Models;
 public class ApiService
 {
     private readonly HttpClient _http;
+
+#if DEBUG
+    // Local dev only: 10.0.2.2 is the Android emulator's alias for the host
+    // machine's localhost, where `dotnet run` serves the API over HTTPS with a
+    // self-signed dev certificate.
     private const string Base = "https://10.0.2.2:7055";
+#else
+    // Production: point this at the deployed API's real, publicly trusted
+    // HTTPS endpoint before shipping a Release build.
+    private const string Base = "https://api.rawworld.example.com";
+#endif
 
     public ApiService()
     {
         var handler = new HttpClientHandler();
+#if DEBUG
+        // Trusts only the local emulator's self-signed dev certificate. This must
+        // never apply to a Release build talking to a real backend -- doing so
+        // would accept ANY certificate and defeat TLS entirely (MITM risk).
         handler.ServerCertificateCustomValidationCallback =
             (message, cert, chain, errors) => true;
+#endif
         _http = new HttpClient(handler) { BaseAddress = new Uri(Base) };
     }
 

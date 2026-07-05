@@ -25,12 +25,6 @@ public class OrderService(AppDbContext db, ICartService cart, ICouponService cou
         var items = await cart.GetCartAsync(userId);
         if (items.Count == 0) return new PlaceOrderResult(null, "Cart is empty");
 
-        foreach (var item in items)
-        {
-            if (item.Product!.StockQuantity < item.Quantity)
-                return new PlaceOrderResult(null, $"Only {item.Product.StockQuantity} left in stock for {item.Product.Name}");
-        }
-
         var subtotal = items.Sum(i => i.Product!.Price * i.Quantity);
         decimal discount = 0;
         Coupon? redeemed = null;
@@ -59,15 +53,44 @@ public class OrderService(AppDbContext db, ICartService cart, ICouponService cou
             StatusHistory = [new OrderStatusHistory { Status = "Pending", Note = "Order placed" }]
         };
 
+        // Everything below runs in one transaction: stock is decremented with an atomic
+        // conditional UPDATE (not a read-then-write) so two concurrent checkouts can't both
+        // succeed against the same last unit of stock.
+        await using var tx = await db.Database.BeginTransactionAsync();
+
         foreach (var item in items)
-            item.Product!.StockQuantity -= item.Quantity;
+        {
+            var affected = await db.Products
+                .Where(p => p.Id == item.ProductId && p.StockQuantity >= item.Quantity)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, p => p.StockQuantity - item.Quantity));
+
+            if (affected == 0)
+            {
+                var remaining = await db.Products.Where(p => p.Id == item.ProductId)
+                    .Select(p => (int?)p.StockQuantity).FirstOrDefaultAsync() ?? 0;
+                await tx.RollbackAsync();
+                return new PlaceOrderResult(null, $"Only {remaining} left in stock for {item.Product!.Name}");
+            }
+        }
 
         if (redeemed != null)
-            redeemed.TimesRedeemed++;
+        {
+            var couponStillAvailable = await db.Coupons
+                .Where(c => c.Id == redeemed.Id && (c.MaxRedemptions == null || c.TimesRedeemed < c.MaxRedemptions))
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.TimesRedeemed, c => c.TimesRedeemed + 1));
+
+            if (couponStillAvailable == 0)
+            {
+                await tx.RollbackAsync();
+                return new PlaceOrderResult(null, "This coupon just reached its redemption limit. Remove it and try again.");
+            }
+        }
 
         db.Orders.Add(order);
         await db.SaveChangesAsync();
         await cart.ClearAsync(userId);
+        await tx.CommitAsync();
+
         return new PlaceOrderResult(ToDto(order), null);
     }
 
@@ -94,12 +117,15 @@ public class OrderService(AppDbContext db, ICartService cart, ICouponService cou
             .FirstOrDefaultAsync(o => o.Id == orderId);
         if (o == null) return false;
 
+        await using var tx = await db.Database.BeginTransactionAsync();
+
         if (status == "Cancelled" && o.Status != "Cancelled")
-            RestoreStock(o);
+            await RestoreStockAsync(o);
 
         o.Status = status; o.UpdatedAt = DateTime.UtcNow;
         db.OrderStatusHistories.Add(new OrderStatusHistory { OrderId = orderId, Status = status });
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         return true;
     }
 
@@ -111,17 +137,21 @@ public class OrderService(AppDbContext db, ICartService cart, ICouponService cou
         if (!CancellableByCustomer.Contains(o.Status))
             return (false, $"Orders that are '{o.Status}' can no longer be cancelled");
 
-        RestoreStock(o);
+        await using var tx = await db.Database.BeginTransactionAsync();
+
+        await RestoreStockAsync(o);
         o.Status = "Cancelled"; o.UpdatedAt = DateTime.UtcNow;
         db.OrderStatusHistories.Add(new OrderStatusHistory { OrderId = orderId, Status = "Cancelled", Note = "Cancelled by customer" });
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
         return (true, null);
     }
 
-    private static void RestoreStock(Order o)
+    private async Task RestoreStockAsync(Order o)
     {
         foreach (var item in o.Items)
-            if (item.Product != null) item.Product.StockQuantity += item.Quantity;
+            await db.Products.Where(p => p.Id == item.ProductId)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, p => p.StockQuantity + item.Quantity));
     }
 
     private IQueryable<Order> FullQuery() =>
