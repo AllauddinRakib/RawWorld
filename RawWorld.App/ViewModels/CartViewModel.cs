@@ -1,4 +1,4 @@
-﻿namespace RawWorld.App.ViewModels;
+namespace RawWorld.App.ViewModels;
 
 using System.Collections.ObjectModel;
 using System.Windows.Input;
@@ -9,9 +9,24 @@ public class CartViewModel : BaseViewModel
 {
     private readonly ApiService _api;
     public ObservableCollection<CartItemModel> Items { get; } = [];
-    public decimal Total => Items.Sum(i => (i.Product?.Price ?? 0) * i.Quantity);
+    public decimal Subtotal => Items.Sum(i => (i.Product?.Price ?? 0) * i.Quantity);
+    public decimal FinalTotal => Subtotal - DiscountAmount;
+
+    public string CouponCode { get; set; } = "";
+
+    private decimal _discountAmount;
+    public decimal DiscountAmount
+    {
+        get => _discountAmount;
+        set { _discountAmount = value; OnPropertyChanged(); OnPropertyChanged(nameof(FinalTotal)); OnPropertyChanged(nameof(HasDiscount)); }
+    }
+
+    public bool HasDiscount => DiscountAmount > 0;
+    public string? AppliedCouponCode { get; private set; }
+
     public ICommand LoadCommand { get; }
     public ICommand RemoveCommand { get; }
+    public ICommand ApplyCouponCommand { get; }
     public ICommand CheckoutCommand { get; }
 
     public CartViewModel(ApiService api)
@@ -19,6 +34,7 @@ public class CartViewModel : BaseViewModel
         _api = api;
         LoadCommand = new Command(async () => await Load());
         RemoveCommand = new Command<int>(async id => await Remove(id));
+        ApplyCouponCommand = new Command(async () => await ApplyCoupon());
         CheckoutCommand = new Command(async () => await Checkout());
     }
 
@@ -28,7 +44,10 @@ public class CartViewModel : BaseViewModel
         var items = await _api.GetCartAsync();
         Items.Clear();
         foreach (var i in items ?? []) Items.Add(i);
-        OnPropertyChanged(nameof(Total));
+        DiscountAmount = 0;
+        AppliedCouponCode = null;
+        OnPropertyChanged(nameof(Subtotal));
+        OnPropertyChanged(nameof(FinalTotal));
         IsBusy = false;
     }
 
@@ -36,6 +55,31 @@ public class CartViewModel : BaseViewModel
     {
         await _api.RemoveFromCartAsync(productId);
         await Load();
+    }
+
+    private async Task ApplyCoupon()
+    {
+        if (string.IsNullOrWhiteSpace(CouponCode))
+        {
+            await Shell.Current.DisplayAlert("Coupon", "Enter a coupon code first", "OK");
+            return;
+        }
+
+        IsBusy = true;
+        var result = await _api.ValidateCouponAsync(CouponCode, Subtotal);
+        IsBusy = false;
+
+        if (result == null || !result.IsValid)
+        {
+            DiscountAmount = 0;
+            AppliedCouponCode = null;
+            await Shell.Current.DisplayAlert("Coupon", result?.Error ?? "Could not validate coupon", "OK");
+            return;
+        }
+
+        DiscountAmount = result.DiscountAmount;
+        AppliedCouponCode = CouponCode;
+        await Shell.Current.DisplayAlert("Coupon Applied", $"You saved £{DiscountAmount:F2}!", "OK");
     }
 
     private async Task Checkout()
@@ -47,7 +91,8 @@ public class CartViewModel : BaseViewModel
         }
         try
         {
-            await Shell.Current.GoToAsync($"payment?total={Total}");
+            var coupon = Uri.EscapeDataString(AppliedCouponCode ?? "");
+            await Shell.Current.GoToAsync($"payment?total={FinalTotal}&coupon={coupon}");
         }
         catch (Exception ex)
         {

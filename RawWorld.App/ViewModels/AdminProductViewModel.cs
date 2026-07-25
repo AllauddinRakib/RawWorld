@@ -1,4 +1,4 @@
-﻿namespace RawWorld.App.ViewModels;
+namespace RawWorld.App.ViewModels;
 
 using System.Collections.ObjectModel;
 using System.Windows.Input;
@@ -10,45 +10,96 @@ public class AdminProductViewModel : BaseViewModel
     private readonly ApiService _api;
 
     public ObservableCollection<ProductModel> Products { get; } = [];
-    public ObservableCollection<string> Categories { get; } =
-        ["Juices", "Smoothies", "Detox Drinks"];
+    public ObservableCollection<CategoryModel> Categories { get; } = [];
 
     public string NewName { get; set; } = "";
     public string NewDescription { get; set; } = "";
     public string NewPrice { get; set; } = "";
     public string NewStock { get; set; } = "";
-    public string? SelectedCategory { get; set; } = "Juices";
+    public string NewImageUrls { get; set; } = "";
+    public CategoryModel? SelectedCategory { get; set; }
+
+    private int? _editingProductId;
+    public bool IsEditing => _editingProductId.HasValue;
+    public string SubmitButtonText => IsEditing ? "Update Product" : "Add Product";
+
+    public string NewCategoryName { get; set; } = "";
 
     public ICommand LoadCommand { get; }
-    public ICommand AddProductCommand { get; }
+    public ICommand SaveProductCommand { get; }
+    public ICommand EditProductCommand { get; }
+    public ICommand CancelEditCommand { get; }
     public ICommand DeleteProductCommand { get; }
+    public ICommand AddCategoryCommand { get; }
+    public ICommand DeleteCategoryCommand { get; }
 
     public AdminProductViewModel(ApiService api)
     {
         _api = api;
         LoadCommand = new Command(async () => await Load());
-        AddProductCommand = new Command(async () => await AddProduct());
+        SaveProductCommand = new Command(async () => await SaveProduct());
+        EditProductCommand = new Command<ProductModel>(BeginEdit);
+        CancelEditCommand = new Command(ResetForm);
         DeleteProductCommand = new Command<int>(async id => await DeleteProduct(id));
+        AddCategoryCommand = new Command(async () => await AddCategory());
+        DeleteCategoryCommand = new Command<int>(async id => await DeleteCategory(id));
     }
 
     private async Task Load()
     {
         IsBusy = true;
-        var list = await _api.GetProductsAsync();
+        var cats = await _api.GetCategoriesAsync();
+        Categories.Clear();
+        foreach (var c in cats ?? []) Categories.Add(c);
+        SelectedCategory ??= Categories.FirstOrDefault();
+        OnPropertyChanged(nameof(SelectedCategory));
+
+        var result = await _api.GetProductsAsync(pageSize: 200);
         Products.Clear();
-        foreach (var p in list ?? []) Products.Add(p);
+        foreach (var p in result?.Items ?? []) Products.Add(p);
         IsBusy = false;
     }
 
-    private async Task AddProduct()
+    private void BeginEdit(ProductModel p)
+    {
+        _editingProductId = p.Id;
+        NewName = p.Name;
+        NewDescription = p.Description;
+        NewPrice = p.Price.ToString("F2");
+        NewStock = p.Stock.ToString();
+        NewImageUrls = string.Join(", ", p.ImageUrls);
+        SelectedCategory = Categories.FirstOrDefault(c => c.Id == p.CategoryId);
+        NotifyFormChanged();
+    }
+
+    private void ResetForm()
+    {
+        _editingProductId = null;
+        NewName = ""; NewDescription = ""; NewPrice = ""; NewStock = ""; NewImageUrls = "";
+        SelectedCategory = Categories.FirstOrDefault();
+        NotifyFormChanged();
+    }
+
+    private void NotifyFormChanged()
+    {
+        OnPropertyChanged(nameof(NewName));
+        OnPropertyChanged(nameof(NewDescription));
+        OnPropertyChanged(nameof(NewPrice));
+        OnPropertyChanged(nameof(NewStock));
+        OnPropertyChanged(nameof(NewImageUrls));
+        OnPropertyChanged(nameof(SelectedCategory));
+        OnPropertyChanged(nameof(IsEditing));
+        OnPropertyChanged(nameof(SubmitButtonText));
+    }
+
+    private async Task SaveProduct()
     {
         if (string.IsNullOrWhiteSpace(NewName) ||
             string.IsNullOrWhiteSpace(NewDescription) ||
             string.IsNullOrWhiteSpace(NewPrice) ||
             string.IsNullOrWhiteSpace(NewStock))
         {
-            await Shell.Current.DisplayAlert("Error",
-                "Please fill in all fields", "OK");
+            await Shell.Current.DisplayAlert("Error", "Please fill in all fields", "OK");
             return;
         }
 
@@ -60,71 +111,79 @@ public class AdminProductViewModel : BaseViewModel
 
         if (!int.TryParse(NewStock, out int stock))
         {
-            await Shell.Current.DisplayAlert("Error",
-                "Invalid stock quantity", "OK");
+            await Shell.Current.DisplayAlert("Error", "Invalid stock quantity", "OK");
             return;
         }
 
-        int categoryId = SelectedCategory switch
-        {
-            "Smoothies" => 2,
-            "Detox Drinks" => 3,
-            _ => 1
-        };
+        var imageUrls = NewImageUrls.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
 
         IsBusy = true;
-        var result = await _api.CreateProductAsync(
-            NewName, NewDescription, price, stock, categoryId);
+        bool success;
+        if (IsEditing)
+            success = await _api.UpdateProductAsync(_editingProductId!.Value, NewName, NewDescription,
+                price, stock, SelectedCategory?.Id, imageUrls);
+        else
+            success = await _api.CreateProductAsync(NewName, NewDescription, price, stock,
+                SelectedCategory?.Id, imageUrls) != null;
         IsBusy = false;
 
-        if (result != null)
+        if (success)
         {
-            await Shell.Current.DisplayAlert("Success",
-                $"'{NewName}' added successfully!", "OK");
-
-            // Clear form
-            NewName = "";
-            NewDescription = "";
-            NewPrice = "";
-            NewStock = "";
-            SelectedCategory = "Juices";
-            OnPropertyChanged(nameof(NewName));
-            OnPropertyChanged(nameof(NewDescription));
-            OnPropertyChanged(nameof(NewPrice));
-            OnPropertyChanged(nameof(NewStock));
-            OnPropertyChanged(nameof(SelectedCategory));
-
+            await Shell.Current.DisplayAlert("Success", IsEditing ? "Product updated!" : $"'{NewName}' added successfully!", "OK");
+            ResetForm();
             await Load();
         }
         else
         {
-            await Shell.Current.DisplayAlert("Error",
-                "Could not add product. Try again.", "OK");
+            await Shell.Current.DisplayAlert("Error", "Could not save product. Try again.", "OK");
         }
     }
 
     private async Task DeleteProduct(int productId)
     {
         bool confirm = await Shell.Current.DisplayAlert(
-            "Delete Product",
-            "Are you sure you want to delete this product?",
-            "Delete", "Cancel");
+            "Delete Product", "Are you sure you want to delete this product?", "Delete", "Cancel");
         if (!confirm) return;
 
         IsBusy = true;
         var success = await _api.DeleteProductAsync(productId);
         IsBusy = false;
 
+        if (success) await Load();
+        else await Shell.Current.DisplayAlert("Error", "Could not delete product", "OK");
+    }
+
+    private async Task AddCategory()
+    {
+        if (string.IsNullOrWhiteSpace(NewCategoryName)) return;
+
+        IsBusy = true;
+        var success = await _api.CreateCategoryAsync(NewCategoryName);
+        IsBusy = false;
+
         if (success)
         {
-            await Shell.Current.DisplayAlert("Success",
-                "Product deleted successfully", "OK");
+            NewCategoryName = "";
+            OnPropertyChanged(nameof(NewCategoryName));
             await Load();
         }
         else
         {
-            await Shell.Current.DisplayAlert("Error",
-                "Could not delete product", "OK");
+            await Shell.Current.DisplayAlert("Error", "Could not add category", "OK");
         }
+    }
+
+    private async Task DeleteCategory(int categoryId)
+    {
+        bool confirm = await Shell.Current.DisplayAlert(
+            "Delete Category", "Products in this category will become uncategorized. Continue?", "Delete", "Cancel");
+        if (!confirm) return;
+
+        IsBusy = true;
+        var success = await _api.DeleteCategoryAsync(categoryId);
+        IsBusy = false;
+
+        if (success) await Load();
+        else await Shell.Current.DisplayAlert("Error", "Could not delete category", "OK");
     }
 }

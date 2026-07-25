@@ -1,10 +1,11 @@
 ﻿namespace RawWorld.API.Controllers;
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RawWorld.API.DTOs;
 using RawWorld.API.Services;
 
-[ApiController, Route("api/auth")]
+[ApiController, Route("api/auth"), EnableRateLimiting("auth")]
 public class AuthController(IAuthService svc) : ControllerBase
 {
     [HttpPost("register")]

@@ -36,6 +36,8 @@
     <TabBar x:Name="MainTabs">
         <ShellContent Title="Products" Route="products"
                       ContentTemplate="{DataTemplate pages:ProductListPage}"/>
+        <ShellContent Title="Wishlist" Route="wishlist"
+                      ContentTemplate="{DataTemplate pages:WishlistPage}"/>
         <ShellContent Title="Cart"     Route="cart"
                       ContentTemplate="{DataTemplate pages:CartPage}"/>
         <ShellContent Title="Orders"   Route="orders"
@@ -48,5 +50,9 @@
                       Title="Manage"  Route="adminmanage"
                       IsVisible="False"
                       ContentTemplate="{DataTemplate pages:AdminProductPage}"/>
+        <ShellContent x:Name="DashboardTab"
+                      Title="Stats"   Route="admindashboard"
+                      IsVisible="False"
+                      ContentTemplate="{DataTemplate pages:AdminDashboardPage}"/>
     </TabBar>
 </Shell>

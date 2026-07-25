@@ -9,6 +9,8 @@ public partial class AppShell : Shell
     {
         InitializeComponent();
         Routing.RegisterRoute("payment", typeof(PaymentPage));
+        Routing.RegisterRoute("productdetail", typeof(ProductDetailPage));
+        Routing.RegisterRoute("orderdetail", typeof(OrderDetailPage));
     }
 
     public void SetUserRole(string role)
@@ -16,6 +18,7 @@ public partial class AppShell : Shell
         bool isAdmin = role == "Admin";
         AdminTab.IsVisible = isAdmin;
         ManageTab.IsVisible = isAdmin;
+        DashboardTab.IsVisible = isAdmin;
     }
 
     private async void OnLogoutClicked(object sender, EventArgs e)
@@ -26,6 +29,7 @@ public partial class AppShell : Shell
         SessionService.Clear();
         AdminTab.IsVisible = false;
         ManageTab.IsVisible = false;
+        DashboardTab.IsVisible = false;
         await GoToAsync("//login");
     }
 }
