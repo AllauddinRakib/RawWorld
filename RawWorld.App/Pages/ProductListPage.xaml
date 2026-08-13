@@ -3,137 +3,196 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="RawWorld.App.Pages.ProductListPage"
              Title="Products"
-             BackgroundColor="#F5F5F5">
+             BackgroundColor="{AppThemeBinding Light={StaticResource CanvasLight}, Dark={StaticResource CanvasDark}}">
 
     <Grid RowDefinitions="Auto,Auto,*">
 
-        <!-- Search Bar -->
-        <Frame Grid.Row="0" Margin="12,12,12,6" Padding="0"
-               CornerRadius="12" HasShadow="True"
-               BackgroundColor="White">
-            <SearchBar Placeholder="Search juices..."
-                       Text="{Binding SearchText}"
-                       SearchCommand="{Binding SearchCommand}"
-                       BackgroundColor="Transparent"/>
-        </Frame>
+        <!-- Filter bar -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,*,Auto" ColumnSpacing="8" Padding="12,12,12,6">
 
-        <!-- Category + Sort Filters -->
-        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="12,0,12,6">
-            <Frame Padding="8,2" CornerRadius="10" HasShadow="True" BackgroundColor="White">
+            <Border Grid.Column="0" Padding="10,0" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
+                    Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}">
                 <Picker Title="Category"
-                        ItemsSource="{Binding CategoryFilters}"
+                        FontSize="13"
+                        ItemsSource="{Binding Categories}"
+                        ItemDisplayBinding="{Binding DisplayName}"
                         SelectedItem="{Binding SelectedCategory}"
-                        FontSize="13"/>
-            </Frame>
-            <Frame Grid.Column="1" Padding="8,2" CornerRadius="10" HasShadow="True" BackgroundColor="White">
+                        TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"
+                        TitleColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"/>
+            </Border>
+
+            <Border Grid.Column="1" Padding="10,0" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
+                    Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}">
                 <Picker Title="Sort by"
+                        FontSize="13"
                         ItemsSource="{Binding SortOptions}"
                         SelectedItem="{Binding SelectedSort}"
-                        FontSize="13"/>
-            </Frame>
+                        TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"
+                        TitleColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"/>
+            </Border>
+
+            <Button Grid.Column="2"
+                    Text="Filters"
+                    Style="{StaticResource ChipButton}"
+                    Command="{Binding FiltersCommand}"/>
         </Grid>
 
-        <!-- Product List -->
-        <CollectionView Grid.Row="2" ItemsSource="{Binding Products}"
-                        Margin="12,0,12,12">
-            <CollectionView.ItemsLayout>
-                <GridItemsLayout Orientation="Vertical" Span="2" HorizontalItemSpacing="8" VerticalItemSpacing="8"/>
-            </CollectionView.ItemsLayout>
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Frame Padding="0" CornerRadius="16"
-                           HasShadow="True" BackgroundColor="White">
-                        <Grid RowDefinitions="140,Auto,Auto,Auto,Auto">
+        <!-- Result count + error banner -->
+        <VerticalStackLayout Grid.Row="1" Padding="14,0,14,4" Spacing="4">
+            <Label Text="{Binding ResultsText}" Style="{StaticResource MutedLabel}"/>
+            <Border IsVisible="{Binding HasError}"
+                    Padding="10,6" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 10"
+                    BackgroundColor="{StaticResource DangerLight}">
+                <Label Text="{Binding ErrorMessage}" TextColor="White" FontSize="12"/>
+            </Border>
+        </VerticalStackLayout>
 
-                            <Grid.GestureRecognizers>
-                                <TapGestureRecognizer
-                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
-                                              Path=BindingContext.ViewDetailsCommand}"
-                                    CommandParameter="{Binding Id}"/>
-                            </Grid.GestureRecognizers>
+        <!-- Catalogue grid -->
+        <RefreshView Grid.Row="2"
+                     Command="{Binding RefreshCommand}"
+                     IsRefreshing="{Binding IsRefreshing}"
+                     RefreshColor="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}">
+            <CollectionView ItemsSource="{Binding Products}"
+                            Margin="12,0,12,12"
+                            RemainingItemsThreshold="4"
+                            RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
 
-                            <!-- Image Area -->
-                            <BoxView Grid.Row="0"
-                                     BackgroundColor="#E8F5E9"
-                                     CornerRadius="16"/>
-                            <Label Grid.Row="0"
-                                   Text="🥤"
-                                   FontSize="48"
-                                   HorizontalOptions="Center"
-                                   VerticalOptions="Center"/>
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="2"
+                                     HorizontalItemSpacing="10" VerticalItemSpacing="10"/>
+                </CollectionView.ItemsLayout>
 
-                            <!-- Product Name -->
-                            <Label Grid.Row="1"
-                                   Text="{Binding Name}"
-                                   FontSize="14"
-                                   FontAttributes="Bold"
-                                   Margin="10,8,10,2"
-                                   LineBreakMode="TailTruncation"/>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardStyle}" Padding="0">
+                            <Grid RowDefinitions="130,Auto">
 
-                            <!-- Category -->
-                            <Label Grid.Row="2"
-                                   Text="{Binding Category}"
-                                   FontSize="11"
-                                   TextColor="Gray"
-                                   Margin="10,0,10,2"/>
-
-                            <!-- Rating -->
-                            <Label Grid.Row="3"
-                                   Text="{Binding RatingText}"
-                                   FontSize="11"
-                                   TextColor="#FF9800"
-                                   Margin="10,0,10,4"/>
-
-                            <!-- Price + Add Button -->
-                            <Grid Grid.Row="4"
-                                  ColumnDefinitions="*,Auto"
-                                  Margin="10,0,10,10">
-                                <Label Text="{Binding Price, StringFormat='£{0:F2}'}"
-                                       FontSize="15"
-                                       FontAttributes="Bold"
-                                       TextColor="#4CAF50"
-                                       VerticalOptions="Center"/>
-                                <Button Grid.Column="1"
-                                        Text="+"
-                                        FontSize="20"
-                                        FontAttributes="Bold"
-                                        WidthRequest="36"
-                                        HeightRequest="36"
-                                        CornerRadius="18"
-                                        BackgroundColor="#4CAF50"
-                                        TextColor="White"
-                                        Padding="0"
-                                        IsEnabled="{Binding InStock}"
-                                        Clicked="OnAddToCartClicked"
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                  Path=BindingContext.ViewDetailsCommand}"
                                         CommandParameter="{Binding Id}"/>
+                                </Grid.GestureRecognizers>
+
+                                <!-- Placeholder sits behind the photo so a failed load is not a hole -->
+                                <BoxView Grid.Row="0"
+                                         Color="{AppThemeBinding Light={StaticResource BrandTint}, Dark={StaticResource BrandTintDark}}"/>
+                                <Label Grid.Row="0" Text="🥤" FontSize="40"
+                                       HorizontalOptions="Center" VerticalOptions="Center"/>
+                                <Image Grid.Row="0"
+                                       Source="{Binding PrimaryImage}"
+                                       Aspect="AspectFill"
+                                       IsVisible="{Binding HasImage}"/>
+
+                                <Border Grid.Row="0"
+                                        IsVisible="{Binding IsOnOffer}"
+                                        Margin="8" Padding="7,2"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 9"
+                                        BackgroundColor="{StaticResource Danger}"
+                                        HorizontalOptions="Start" VerticalOptions="Start">
+                                    <Label Text="{Binding DiscountText}"
+                                           TextColor="White" FontSize="11" FontAttributes="Bold"/>
+                                </Border>
+
+                                <VerticalStackLayout Grid.Row="1" Padding="10,8,10,10" Spacing="2">
+                                    <Label Text="{Binding Name}"
+                                           Style="{StaticResource BodyLabel}"
+                                           FontAttributes="Bold"
+                                           MaxLines="2"
+                                           LineBreakMode="TailTruncation"/>
+
+                                    <Label Text="{Binding Category}" Style="{StaticResource MutedLabel}"/>
+
+                                    <Label Text="{Binding RatingText}"
+                                           FontSize="11"
+                                           TextColor="{StaticResource Accent}"/>
+
+                                    <HorizontalStackLayout Spacing="6">
+                                        <Label Text="{Binding PriceText}"
+                                               Style="{StaticResource PriceLabel}"
+                                               FontSize="15"/>
+                                        <Label Text="{Binding CompareAtPriceText}"
+                                               Style="{StaticResource StrikePriceLabel}"
+                                               IsVisible="{Binding IsOnOffer}"
+                                               VerticalOptions="Center"/>
+                                    </HorizontalStackLayout>
+
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,4,0,0">
+                                        <Label Text="{Binding StockText}"
+                                               Style="{StaticResource MutedLabel}"
+                                               VerticalOptions="Center">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label"
+                                                             Binding="{Binding IsLowStock}"
+                                                             Value="True">
+                                                    <Setter Property="TextColor" Value="{StaticResource Danger}"/>
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+
+                                        <Button Grid.Column="1"
+                                                Text="+"
+                                                FontSize="18"
+                                                FontAttributes="Bold"
+                                                Padding="0"
+                                                WidthRequest="34" HeightRequest="34"
+                                                CornerRadius="17"
+                                                TextColor="White"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                                                IsEnabled="{Binding InStock}"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                          Path=BindingContext.AddToCartCommand}"
+                                                CommandParameter="{Binding Id}"/>
+                                    </Grid>
+                                </VerticalStackLayout>
                             </Grid>
-                        </Grid>
-                    </Frame>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
 
-            <!-- Empty State -->
-            <CollectionView.EmptyView>
-                <VerticalStackLayout HorizontalOptions="Center"
-                                     VerticalOptions="Center"
-                                     Spacing="12" Margin="0,60,0,0">
-                    <Label Text="🍃" FontSize="60" HorizontalOptions="Center"/>
-                    <Label Text="No products found"
-                           FontSize="18" FontAttributes="Bold"
-                           HorizontalOptions="Center"/>
-                    <Label Text="Try a different search"
-                           FontSize="14" TextColor="Gray"
-                           HorizontalOptions="Center"/>
-                </VerticalStackLayout>
-            </CollectionView.EmptyView>
-        </CollectionView>
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center"
+                                         Spacing="10" Padding="24,60,24,0">
+                        <Label Text="🍃" FontSize="56" HorizontalOptions="Center"/>
+                        <Label Text="No products here yet"
+                               Style="{StaticResource SectionLabel}"
+                               HorizontalOptions="Center"/>
+                        <Label Text="Try another category, or open Filters to widen your search."
+                               Style="{StaticResource MutedLabel}"
+                               HorizontalTextAlignment="Center"/>
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
 
-        <!-- Loading -->
+                <CollectionView.Footer>
+                    <ActivityIndicator IsRunning="{Binding IsLoadingMore}"
+                                       IsVisible="{Binding IsLoadingMore}"
+                                       HeightRequest="34"
+                                       Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"/>
+                </CollectionView.Footer>
+            </CollectionView>
+        </RefreshView>
+
         <ActivityIndicator Grid.Row="2"
                            IsRunning="{Binding IsBusy}"
                            IsVisible="{Binding IsBusy}"
-                           Color="#4CAF50"
-                           VerticalOptions="Center"
-                           HorizontalOptions="Center"/>
+                           HorizontalOptions="Center" VerticalOptions="Center"
+                           Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"/>
+
+        <!-- Transient add-to-cart confirmation -->
+        <Border Grid.Row="2"
+                IsVisible="{Binding HasStatus}"
+                Margin="16" Padding="16,9"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 20"
+                BackgroundColor="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                HorizontalOptions="Center" VerticalOptions="End">
+            <Label Text="{Binding StatusMessage}" TextColor="White" FontSize="13"/>
+        </Border>
     </Grid>
 </ContentPage>

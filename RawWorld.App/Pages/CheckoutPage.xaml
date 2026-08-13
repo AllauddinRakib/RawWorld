@@ -1,0 +1,303 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RawWorld.App.Pages.CheckoutPage"
+             Title="Checkout"
+             BackgroundColor="{AppThemeBinding Light={StaticResource CanvasLight}, Dark={StaticResource CanvasDark}}">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Step indicator -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="6" Padding="14,14,14,8">
+            <VerticalStackLayout Grid.Column="0" Spacing="5">
+                <BoxView HeightRequest="3" Color="{Binding Step1Color}"/>
+                <Label Text="1  Address" Style="{StaticResource MutedLabel}"/>
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="1" Spacing="5">
+                <BoxView HeightRequest="3" Color="{Binding Step2Color}"/>
+                <Label Text="2  Payment" Style="{StaticResource MutedLabel}"/>
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="2" Spacing="5">
+                <BoxView HeightRequest="3" Color="{Binding Step3Color}"/>
+                <Label Text="3  Review" Style="{StaticResource MutedLabel}"/>
+            </VerticalStackLayout>
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="14,6,14,14" Spacing="14">
+
+                <Border IsVisible="{Binding HasError}"
+                        Padding="12,9" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 10"
+                        BackgroundColor="{StaticResource DangerLight}">
+                    <Label Text="{Binding ErrorMessage}" TextColor="White" FontSize="13"/>
+                </Border>
+
+                <!-- ============ Step 1: delivery address ============ -->
+                <VerticalStackLayout IsVisible="{Binding IsStep1}" Spacing="12">
+
+                    <Label Text="Where should we deliver?" Style="{StaticResource SectionLabel}"/>
+
+                    <Border Style="{StaticResource CardStyle}" IsVisible="{Binding ShowAddressList}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="Saved addresses" Style="{StaticResource MutedLabel}"/>
+
+                            <CollectionView ItemsSource="{Binding Addresses}"
+                                            SelectionMode="Single"
+                                            SelectedItem="{Binding SelectedAddress}"
+                                            HeightRequest="230">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Padding="4,8">
+                                            <VerticalStackLayout Spacing="2">
+                                                <HorizontalStackLayout Spacing="8">
+                                                    <Label Text="{Binding Label}"
+                                                           Style="{StaticResource BodyLabel}"
+                                                           FontAttributes="Bold"/>
+                                                    <Label Text="{Binding DefaultBadge}"
+                                                           Style="{StaticResource MutedLabel}"
+                                                           VerticalOptions="Center"/>
+                                                </HorizontalStackLayout>
+                                                <Label Text="{Binding SingleLine}"
+                                                       Style="{StaticResource MutedLabel}"/>
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+
+                                <CollectionView.EmptyView>
+                                    <VerticalStackLayout Padding="10" Spacing="6">
+                                        <Label Text="No saved addresses yet"
+                                               Style="{StaticResource BodyLabel}"/>
+                                        <Label Text="Add one, or use a one-off address below."
+                                               Style="{StaticResource MutedLabel}"/>
+                                    </VerticalStackLayout>
+                                </CollectionView.EmptyView>
+                            </CollectionView>
+
+                            <Button Text="Add a new address"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding AddAddressCommand}"/>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="Use a one-off address"
+                                       Style="{StaticResource BodyLabel}"
+                                       VerticalOptions="Center"/>
+                                <Switch Grid.Column="1"
+                                        IsToggled="{Binding UseOneOffAddress}"
+                                        OnColor="{StaticResource Brand}"/>
+                            </Grid>
+
+                            <Editor Text="{Binding OneOffAddress}"
+                                    IsVisible="{Binding UseOneOffAddress}"
+                                    Placeholder="Name, street, city, postcode"
+                                    HeightRequest="96"
+                                    TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"
+                                    PlaceholderColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"/>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- ============ Step 2: payment ============ -->
+                <VerticalStackLayout IsVisible="{Binding IsStep2}" Spacing="12">
+
+                    <Label Text="How would you like to pay?" Style="{StaticResource SectionLabel}"/>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout Spacing="4">
+                            <Button Text="{Binding CardMark, StringFormat='{0}  Card'}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    BorderWidth="0"
+                                    HorizontalOptions="Fill"
+                                    Command="{Binding SelectPaymentCommand}"
+                                    CommandParameter="Card"/>
+                            <BoxView Style="{StaticResource SeparatorLine}"/>
+                            <Button Text="{Binding BkashMark, StringFormat='{0}  bKash'}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    BorderWidth="0"
+                                    HorizontalOptions="Fill"
+                                    Command="{Binding SelectPaymentCommand}"
+                                    CommandParameter="bKash"/>
+                            <BoxView Style="{StaticResource SeparatorLine}"/>
+                            <Button Text="{Binding NagadMark, StringFormat='{0}  Nagad'}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    BorderWidth="0"
+                                    HorizontalOptions="Fill"
+                                    Command="{Binding SelectPaymentCommand}"
+                                    CommandParameter="Nagad"/>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Card details. These never leave the device: they are not sent to
+                         the API, not stored, and are cleared once the order is placed. -->
+                    <Border Style="{StaticResource CardStyle}" IsVisible="{Binding IsCardSelected}">
+                        <VerticalStackLayout Spacing="12">
+                            <VerticalStackLayout Spacing="3">
+                                <Label Text="Card number" Style="{StaticResource MutedLabel}"/>
+                                <Entry Text="{Binding CardNumber}"
+                                       Style="{StaticResource FieldEntry}"
+                                       Placeholder="4242 4242 4242 4242"
+                                       Keyboard="Numeric"
+                                       MaxLength="23"/>
+                                <BoxView Style="{StaticResource SeparatorLine}"/>
+                            </VerticalStackLayout>
+
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                <VerticalStackLayout Grid.Column="0" Spacing="3">
+                                    <Label Text="Expiry" Style="{StaticResource MutedLabel}"/>
+                                    <Entry Text="{Binding CardExpiry}"
+                                           Style="{StaticResource FieldEntry}"
+                                           Placeholder="MM/YY"
+                                           MaxLength="5"
+                                           Keyboard="Numeric"/>
+                                    <BoxView Style="{StaticResource SeparatorLine}"/>
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout Grid.Column="1" Spacing="3">
+                                    <Label Text="CVV" Style="{StaticResource MutedLabel}"/>
+                                    <Entry Text="{Binding CardCvv}"
+                                           Style="{StaticResource FieldEntry}"
+                                           Placeholder="123"
+                                           MaxLength="4"
+                                           IsPassword="True"
+                                           Keyboard="Numeric"/>
+                                    <BoxView Style="{StaticResource SeparatorLine}"/>
+                                </VerticalStackLayout>
+                            </Grid>
+
+                            <VerticalStackLayout Spacing="3">
+                                <Label Text="Name on card" Style="{StaticResource MutedLabel}"/>
+                                <Entry Text="{Binding CardName}"
+                                       Style="{StaticResource FieldEntry}"
+                                       Placeholder="J. Doe"/>
+                                <BoxView Style="{StaticResource SeparatorLine}"/>
+                            </VerticalStackLayout>
+
+                            <Label Text="Payment is simulated for this demo. Card details stay on your device."
+                                   Style="{StaticResource MutedLabel}"/>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}" IsVisible="{Binding IsMobileSelected}">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="{Binding MobileNumberLabel}" Style="{StaticResource MutedLabel}"/>
+                            <Entry Text="{Binding MobileNumber}"
+                                   Style="{StaticResource FieldEntry}"
+                                   Placeholder="01XXXXXXXXX"
+                                   Keyboard="Telephone"
+                                   MaxLength="11"/>
+                            <BoxView Style="{StaticResource SeparatorLine}"/>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- ============ Step 3: review ============ -->
+                <VerticalStackLayout IsVisible="{Binding IsStep3}" Spacing="12">
+
+                    <Label Text="Check everything over" Style="{StaticResource SectionLabel}"/>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Delivering to" Style="{StaticResource MutedLabel}"/>
+                            <Label Text="{Binding DeliveryAddressText}" Style="{StaticResource BodyLabel}"/>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Paying with" Style="{StaticResource MutedLabel}"/>
+                            <Label Text="{Binding PaymentSummary}" Style="{StaticResource BodyLabel}"/>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Your order" Style="{StaticResource MutedLabel}"/>
+
+                            <CollectionView ItemsSource="{Binding Items}" HeightRequest="180">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="*,Auto" Padding="0,6">
+                                            <VerticalStackLayout Spacing="1">
+                                                <Label Text="{Binding Name}" Style="{StaticResource BodyLabel}"/>
+                                                <Label Text="{Binding Quantity, StringFormat='Qty {0}'}"
+                                                       Style="{StaticResource MutedLabel}"/>
+                                            </VerticalStackLayout>
+                                            <Label Grid.Column="1"
+                                                   Text="{Binding LineTotalText}"
+                                                   Style="{StaticResource BodyLabel}"
+                                                   VerticalOptions="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Totals: visible on every step so the number never disappears -->
+                <Border Style="{StaticResource CardStyle}" IsVisible="{Binding HasItems}">
+                    <VerticalStackLayout Spacing="7">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Subtotal" Style="{StaticResource BodyLabel}"/>
+                            <Label Grid.Column="1" Text="{Binding SubtotalText}"
+                                   Style="{StaticResource BodyLabel}"/>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasDiscount}">
+                            <Label Text="{Binding DiscountLabel}" Style="{StaticResource BodyLabel}"/>
+                            <Label Grid.Column="1" Text="{Binding DiscountText}"
+                                   Style="{StaticResource BodyLabel}"
+                                   TextColor="{StaticResource Brand}"/>
+                        </Grid>
+
+                        <BoxView Style="{StaticResource SeparatorLine}"/>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Total" Style="{StaticResource SectionLabel}"/>
+                            <Label Grid.Column="1" Text="{Binding TotalText}"
+                                   Style="{StaticResource PriceLabel}" FontSize="19"/>
+                        </Grid>
+
+                        <Label Text="{Binding CouponNotice}"
+                               IsVisible="{Binding HasCouponNotice}"
+                               Style="{StaticResource MutedLabel}"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{StaticResource Brand}"/>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Step navigation -->
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*" ColumnSpacing="10"
+              Padding="14,10,14,16"
+              BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+
+            <Button Grid.Column="0"
+                    Text="Back"
+                    Style="{StaticResource SecondaryButton}"
+                    IsVisible="{Binding CanGoBack}"
+                    Command="{Binding BackCommand}"/>
+
+            <Button Grid.Column="1"
+                    Text="Continue"
+                    Style="{StaticResource PrimaryButton}"
+                    IsVisible="{Binding CanGoNext}"
+                    Command="{Binding NextCommand}"/>
+
+            <Button Grid.Column="1"
+                    Text="Place order"
+                    Style="{StaticResource PrimaryButton}"
+                    IsVisible="{Binding IsStep3}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Command="{Binding PlaceOrderCommand}"/>
+        </Grid>
+    </Grid>
+</ContentPage>

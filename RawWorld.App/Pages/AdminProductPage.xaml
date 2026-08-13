@@ -34,6 +34,10 @@
                                Keyboard="Numeric"/>
                     </Grid>
 
+                    <Entry Placeholder="Was price (£) — leave blank if not on offer"
+                           Text="{Binding NewCompareAtPrice}"
+                           Keyboard="Numeric"/>
+
                     <Entry Placeholder="Image URLs (comma separated)"
                            Text="{Binding NewImageUrls}"/>
 

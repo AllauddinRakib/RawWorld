@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RawWorld.App.Pages.DealsPage"
+             Title="Deals"
+             BackgroundColor="{AppThemeBinding Light={StaticResource CanvasLight}, Dark={StaticResource CanvasDark}}">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="0">
+
+        <!-- Heading -->
+        <VerticalStackLayout Grid.Row="0" Spacing="2" Padding="16,14,16,8">
+            <Label Text="Today's deals" Style="{StaticResource TitleLabel}"/>
+            <Label Text="{Binding CountText}" Style="{StaticResource MutedLabel}"/>
+        </VerticalStackLayout>
+
+        <!-- Error banner -->
+        <Border Grid.Row="1"
+                IsVisible="{Binding HasError}"
+                BackgroundColor="{StaticResource DangerLight}"
+                Stroke="Transparent"
+                StrokeShape="RoundRectangle 12"
+                Padding="12"
+                Margin="16,0,16,8">
+            <Label Text="{Binding ErrorMessage}" TextColor="White" FontSize="13"/>
+        </Border>
+
+        <RefreshView Grid.Row="2"
+                     Command="{Binding RefreshCommand}"
+                     IsRefreshing="{Binding IsRefreshing}">
+            <CollectionView ItemsSource="{Binding Items}"
+                            Margin="12,0,12,0"
+                            RemainingItemsThreshold="4"
+                            RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
+
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical"
+                                     Span="2"
+                                     HorizontalItemSpacing="10"
+                                     VerticalItemSpacing="10"/>
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardStyle}" Padding="0">
+                            <Grid RowDefinitions="130,Auto,Auto,Auto,Auto" RowSpacing="0">
+
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                  Path=BindingContext.OpenProductCommand}"
+                                        CommandParameter="{Binding Id}"/>
+                                </Grid.GestureRecognizers>
+
+                                <BoxView Grid.Row="0"
+                                         Color="{AppThemeBinding Light={StaticResource BrandTint}, Dark={StaticResource BrandTintDark}}"/>
+                                <Image Grid.Row="0"
+                                       Source="{Binding PrimaryImage}"
+                                       Aspect="AspectFill"/>
+
+                                <!-- Savings badge -->
+                                <Border Grid.Row="0"
+                                        IsVisible="{Binding IsOnOffer}"
+                                        InputTransparent="True"
+                                        BackgroundColor="{StaticResource Danger}"
+                                        Stroke="Transparent"
+                                        StrokeShape="RoundRectangle 10"
+                                        Padding="7,2"
+                                        Margin="8"
+                                        HorizontalOptions="Start"
+                                        VerticalOptions="Start">
+                                    <Label Text="{Binding DiscountText}"
+                                           TextColor="White"
+                                           FontSize="11"
+                                           FontAttributes="Bold"/>
+                                </Border>
+
+                                <Label Grid.Row="1"
+                                       Text="{Binding Name}"
+                                       Style="{StaticResource BodyLabel}"
+                                       FontAttributes="Bold"
+                                       LineBreakMode="TailTruncation"
+                                       MaxLines="2"
+                                       Margin="10,8,10,0"/>
+
+                                <Label Grid.Row="2"
+                                       Text="{Binding RatingText}"
+                                       Style="{StaticResource MutedLabel}"
+                                       Margin="10,2,10,0"/>
+
+                                <HorizontalStackLayout Grid.Row="3" Spacing="6" Margin="10,4,10,0">
+                                    <Label Text="{Binding PriceText}"
+                                           Style="{StaticResource PriceLabel}"
+                                           VerticalOptions="Center"/>
+                                    <Label Text="{Binding CompareAtPriceText}"
+                                           Style="{StaticResource StrikePriceLabel}"
+                                           IsVisible="{Binding IsOnOffer}"
+                                           VerticalOptions="Center"/>
+                                </HorizontalStackLayout>
+
+                                <Label Grid.Row="4"
+                                       Text="{Binding StockText}"
+                                       Style="{StaticResource MutedLabel}"
+                                       Margin="10,2,10,10"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout HorizontalOptions="Center"
+                                         VerticalOptions="Center"
+                                         Spacing="10"
+                                         Padding="24,60,24,0">
+                        <Label Text="🏷" FontSize="52" HorizontalOptions="Center"/>
+                        <Label Text="No deals right now"
+                               Style="{StaticResource TitleLabel}"
+                               FontSize="18"
+                               HorizontalOptions="Center"/>
+                        <Label Text="Offers change often — pull down to refresh and check again."
+                               Style="{StaticResource MutedLabel}"
+                               HorizontalTextAlignment="Center"/>
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+            </CollectionView>
+        </RefreshView>
+
+        <!-- Paging indicator -->
+        <ActivityIndicator Grid.Row="3"
+                           IsRunning="{Binding IsLoadingMore}"
+                           IsVisible="{Binding IsLoadingMore}"
+                           Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                           HeightRequest="28"
+                           Margin="0,8"/>
+
+        <!-- First-load indicator -->
+        <ActivityIndicator Grid.Row="2"
+                           IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+    </Grid>
+</ContentPage>

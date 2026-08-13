@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RawWorld.App.Pages.AddressEditPage"
+             Title="{Binding PageTitle}"
+             BackgroundColor="{AppThemeBinding Light={StaticResource CanvasLight}, Dark={StaticResource CanvasDark}}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                               HorizontalOptions="Center"/>
+
+            <Border IsVisible="{Binding HasError}"
+                    BackgroundColor="{StaticResource DangerLight}"
+                    Stroke="{StaticResource Danger}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="12">
+                <Label Text="{Binding ErrorMessage}" TextColor="White" FontSize="13"/>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <VerticalStackLayout Spacing="10">
+
+                    <Label Text="Label" Style="{StaticResource MutedLabel}"/>
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding Label}"
+                               Placeholder="Home, Work, Mum's house"/>
+                    </Border>
+
+                    <Label Text="Recipient name" Style="{StaticResource MutedLabel}"/>
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding RecipientName}"
+                               Placeholder="Who should we deliver to?"/>
+                    </Border>
+
+                    <Label Text="Address line 1" Style="{StaticResource MutedLabel}"/>
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding Line1}"
+                               Placeholder="Street and number"/>
+                    </Border>
+
+                    <Label Text="Address line 2 (optional)" Style="{StaticResource MutedLabel}"/>
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding Line2}"
+                               Placeholder="Flat, building, care of"/>
+                    </Border>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <VerticalStackLayout Grid.Column="0" Spacing="10">
+                            <Label Text="City" Style="{StaticResource MutedLabel}"/>
+                            <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                                    StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                                <Entry Style="{StaticResource FieldEntry}"
+                                       Text="{Binding City}"
+                                       Placeholder="City"/>
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="10">
+                            <Label Text="Postcode" Style="{StaticResource MutedLabel}"/>
+                            <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                                    StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                                <Entry Style="{StaticResource FieldEntry}"
+                                       Text="{Binding Postcode}"
+                                       Placeholder="Postcode"/>
+                            </Border>
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <Label Text="Country" Style="{StaticResource MutedLabel}"/>
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding Country}"
+                               Placeholder="Country"/>
+                    </Border>
+
+                    <Label Text="Phone number (optional)" Style="{StaticResource MutedLabel}"/>
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding PhoneNumber}"
+                               Keyboard="Telephone"
+                               Placeholder="For delivery updates"/>
+                    </Border>
+
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                            <Label Text="Set as default" Style="{StaticResource BodyLabel}"/>
+                            <Label Text="Used first at checkout" Style="{StaticResource MutedLabel}"/>
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1"
+                                IsToggled="{Binding IsDefault}"
+                                OnColor="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                                VerticalOptions="Center"/>
+                    </Grid>
+
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="{Binding SaveButtonText}"
+                    Style="{StaticResource PrimaryButton}"
+                    Command="{Binding SaveCommand}"
+                    IsEnabled="{Binding IsNotBusy}"/>
+
+            <Button Text="Cancel"
+                    Style="{StaticResource SecondaryButton}"
+                    Command="{Binding CancelCommand}"
+                    Margin="0,0,0,16"/>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

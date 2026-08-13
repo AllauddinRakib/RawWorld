@@ -1,4 +1,4 @@
-﻿namespace RawWorld.App.Pages;
+namespace RawWorld.App.Pages;
 
 using RawWorld.App.ViewModels;
 
@@ -12,12 +12,9 @@ public partial class ProductListPage : ContentPage
         BindingContext = _vm = vm;
     }
 
-    protected override void OnAppearing() => _vm.LoadCommand.Execute(null);
-
-    private void OnAddToCartClicked(object? sender, EventArgs e)
+    protected override void OnAppearing()
     {
-        if (sender is not Button btn) return;
-        if (btn.CommandParameter is not int productId) return;
-        _vm.AddToCartCommand.Execute(productId);
+        base.OnAppearing();
+        _vm.LoadCommand.Execute(null);
     }
 }

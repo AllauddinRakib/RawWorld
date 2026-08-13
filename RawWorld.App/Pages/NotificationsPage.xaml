@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RawWorld.App.Pages.NotificationsPage"
+             Title="Notifications"
+             BackgroundColor="{AppThemeBinding Light={StaticResource CanvasLight}, Dark={StaticResource CanvasDark}}">
+
+    <Grid RowDefinitions="Auto,Auto,*" Padding="16,12" RowSpacing="10">
+
+        <!-- ===== Header: filter + bulk action ===== -->
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}">
+            <VerticalStackLayout Spacing="10">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                        <Label Text="{Binding UnreadText}" Style="{StaticResource SectionLabel}"/>
+                        <Label Text="Tap a notification to open it" Style="{StaticResource MutedLabel}"/>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="Unread only" Style="{StaticResource MutedLabel}"
+                               HorizontalOptions="Center"/>
+                        <Switch IsToggled="{Binding UnreadOnly}"
+                                OnColor="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                                HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+
+                    <Button Grid.Column="2"
+                            Text="Mark all read"
+                            Style="{StaticResource ChipButton}"
+                            Command="{Binding MarkAllReadCommand}"
+                            IsEnabled="{Binding HasUnread}"
+                            VerticalOptions="Center"/>
+                </Grid>
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                                   HorizontalOptions="Center"/>
+            </VerticalStackLayout>
+        </Border>
+
+        <Border Grid.Row="1"
+                IsVisible="{Binding HasError}"
+                BackgroundColor="{StaticResource DangerLight}"
+                Stroke="{StaticResource Danger}"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 12"
+                Padding="12">
+            <Label Text="{Binding ErrorMessage}" TextColor="White" FontSize="13"/>
+        </Border>
+
+        <!-- ===== List ===== -->
+        <RefreshView Grid.Row="2"
+                     Command="{Binding RefreshCommand}"
+                     IsRefreshing="{Binding IsRefreshing}">
+            <CollectionView ItemsSource="{Binding Notifications}"
+                            SelectionMode="None"
+                            RemainingItemsThreshold="4"
+                            RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border"
+                                             Binding="{Binding IsUnread}"
+                                             Value="True">
+                                    <Setter Property="BackgroundColor"
+                                            Value="{AppThemeBinding Light={StaticResource BrandTint}, Dark={StaticResource BrandTintDark}}"/>
+                                </DataTrigger>
+                            </Border.Triggers>
+
+                            <Grid ColumnDefinitions="34,*,Auto" ColumnSpacing="8">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                  Path=BindingContext.OpenCommand}"
+                                        CommandParameter="{Binding .}"/>
+                                </Grid.GestureRecognizers>
+
+                                <VerticalStackLayout Spacing="4" VerticalOptions="Start">
+                                    <Label Text="{Binding Icon}" FontSize="20"
+                                           HorizontalOptions="Center"/>
+                                    <BoxView IsVisible="{Binding IsUnread}"
+                                             WidthRequest="8" HeightRequest="8"
+                                             CornerRadius="4"
+                                             Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                                             HorizontalOptions="Center"/>
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout Grid.Column="1" Spacing="3">
+                                    <Label Text="{Binding Title}" Style="{StaticResource BodyLabel}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label"
+                                                         Binding="{Binding IsUnread}"
+                                                         Value="True">
+                                                <Setter Property="FontAttributes" Value="Bold"/>
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Text="{Binding Body}" Style="{StaticResource MutedLabel}"/>
+                                    <Label Text="{Binding WhenText}" Style="{StaticResource MutedLabel}"/>
+                                </VerticalStackLayout>
+
+                                <Button Grid.Column="2"
+                                        Text="🗑"
+                                        FontSize="15"
+                                        WidthRequest="40" HeightRequest="40"
+                                        Padding="0"
+                                        CornerRadius="20"
+                                        BackgroundColor="Transparent"
+                                        TextColor="{StaticResource Danger}"
+                                        VerticalOptions="Start"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                  Path=BindingContext.DeleteCommand}"
+                                        CommandParameter="{Binding .}"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center"
+                                         Spacing="10" Padding="24,60">
+                        <Label Text="🔔" FontSize="52" HorizontalOptions="Center"/>
+                        <Label Text="You're all caught up"
+                               Style="{StaticResource TitleLabel}"
+                               HorizontalOptions="Center"/>
+                        <Label Text="Order updates and offers will show up here."
+                               Style="{StaticResource MutedLabel}"
+                               HorizontalTextAlignment="Center"
+                               HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

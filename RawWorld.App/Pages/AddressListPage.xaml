@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RawWorld.App.Pages.AddressListPage"
+             Title="Saved addresses"
+             BackgroundColor="{AppThemeBinding Light={StaticResource CanvasLight}, Dark={StaticResource CanvasDark}}">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="16,12" RowSpacing="10">
+
+        <ActivityIndicator Grid.Row="0"
+                           IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                           HorizontalOptions="Center"/>
+
+        <Border Grid.Row="1"
+                IsVisible="{Binding HasError}"
+                BackgroundColor="{StaticResource DangerLight}"
+                Stroke="{StaticResource Danger}"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 12"
+                Padding="12">
+            <Label Text="{Binding ErrorMessage}" TextColor="White" FontSize="13"/>
+        </Border>
+
+        <CollectionView Grid.Row="2"
+                        ItemsSource="{Binding Addresses}"
+                        SelectionMode="None">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                        <VerticalStackLayout Spacing="6">
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding Label}" Style="{StaticResource SectionLabel}"/>
+                                <Border Grid.Column="1"
+                                        IsVisible="{Binding IsDefault}"
+                                        Padding="8,2"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 10"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource BrandTint}, Dark={StaticResource BrandTintDark}}"
+                                        VerticalOptions="Center">
+                                    <Label Text="{Binding DefaultBadge}"
+                                           FontSize="11" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource BrandDark}, Dark={StaticResource BrandLight}}"/>
+                                </Border>
+                            </Grid>
+
+                            <Label Text="{Binding RecipientName}" Style="{StaticResource BodyLabel}"/>
+                            <Label Text="{Binding SingleLine}" Style="{StaticResource MutedLabel}"/>
+
+                            <HorizontalStackLayout Spacing="8" Margin="0,6,0,0">
+                                <Button Text="Edit"
+                                        Style="{StaticResource ChipButton}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                  Path=BindingContext.EditCommand}"
+                                        CommandParameter="{Binding .}"/>
+
+                                <Button Text="Set as default"
+                                        Style="{StaticResource ChipButton}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                  Path=BindingContext.SetDefaultCommand}"
+                                        CommandParameter="{Binding .}">
+                                    <Button.Triggers>
+                                        <DataTrigger TargetType="Button"
+                                                     Binding="{Binding IsDefault}"
+                                                     Value="True">
+                                            <Setter Property="IsVisible" Value="False"/>
+                                        </DataTrigger>
+                                    </Button.Triggers>
+                                </Button>
+
+                                <Button Text="Delete"
+                                        FontSize="13"
+                                        HeightRequest="36"
+                                        Padding="14,0"
+                                        CornerRadius="18"
+                                        BackgroundColor="Transparent"
+                                        TextColor="{StaticResource Danger}"
+                                        BorderColor="{StaticResource Danger}"
+                                        BorderWidth="1"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                  Path=BindingContext.DeleteCommand}"
+                                        CommandParameter="{Binding .}"/>
+                            </HorizontalStackLayout>
+
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+            <CollectionView.EmptyView>
+                <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center"
+                                     Spacing="10" Padding="24,60">
+                    <Label Text="📍" FontSize="52" HorizontalOptions="Center"/>
+                    <Label Text="No saved addresses"
+                           Style="{StaticResource TitleLabel}"
+                           HorizontalOptions="Center"/>
+                    <Label Text="Add an address once and checkout gets a lot quicker."
+                           Style="{StaticResource MutedLabel}"
+                           HorizontalTextAlignment="Center"
+                           HorizontalOptions="Center"/>
+                    <Button Text="Add address"
+                            Style="{StaticResource SecondaryButton}"
+                            WidthRequest="200"
+                            Command="{Binding AddCommand}"/>
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+        </CollectionView>
+
+        <Button Grid.Row="3"
+                Text="Add address"
+                Style="{StaticResource PrimaryButton}"
+                Command="{Binding AddCommand}"/>
+    </Grid>
+</ContentPage>

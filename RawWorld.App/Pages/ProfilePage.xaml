@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RawWorld.App.Pages.ProfilePage"
+             Title="Account"
+             BackgroundColor="{AppThemeBinding Light={StaticResource CanvasLight}, Dark={StaticResource CanvasDark}}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                               HorizontalOptions="Center"/>
+
+            <Border IsVisible="{Binding HasError}"
+                    BackgroundColor="{StaticResource DangerLight}"
+                    Stroke="{StaticResource Danger}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="12">
+                <Label Text="{Binding ErrorMessage}" TextColor="White" FontSize="13"/>
+            </Border>
+
+            <!-- ===== Header ===== -->
+            <Border Style="{StaticResource CardStyle}" IsVisible="{Binding HasProfile}">
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="12">
+                    <Border WidthRequest="64" HeightRequest="64" Padding="0"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 32"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource BrandTint}, Dark={StaticResource BrandTintDark}}"
+                            HorizontalOptions="Start" VerticalOptions="Center">
+                        <Label Text="{Binding Profile.Initials}"
+                               FontSize="24" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource BrandDark}, Dark={StaticResource BrandLight}}"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
+                    </Border>
+
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="{Binding Profile.FullName}" Style="{StaticResource TitleLabel}"/>
+                        <Label Text="{Binding Profile.Email}" Style="{StaticResource BodyLabel}"/>
+                        <Label Text="{Binding Profile.MemberSinceText}" Style="{StaticResource MutedLabel}"/>
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <!-- ===== Stats ===== -->
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" IsVisible="{Binding HasProfile}">
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding OrderCountText}"
+                               Style="{StaticResource TitleLabel}"
+                               HorizontalOptions="Center"/>
+                        <Label Text="Orders" Style="{StaticResource MutedLabel}"
+                               HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding Profile.TotalSpentText}"
+                               Style="{StaticResource PriceLabel}"
+                               FontSize="20"
+                               HorizontalOptions="Center"/>
+                        <Label Text="Total spent" Style="{StaticResource MutedLabel}"
+                               HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding UnreadText}"
+                               Style="{StaticResource TitleLabel}"
+                               HorizontalOptions="Center"/>
+                        <Label Text="Unread" Style="{StaticResource MutedLabel}"
+                               HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- ===== Edit profile ===== -->
+            <Border Style="{StaticResource CardStyle}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Your details" Style="{StaticResource SectionLabel}"/>
+
+                    <Label Text="Full name" Style="{StaticResource MutedLabel}"/>
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding FullName}"
+                               Placeholder="Your full name"/>
+                    </Border>
+
+                    <Label Text="Phone number" Style="{StaticResource MutedLabel}"/>
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding PhoneNumber}"
+                               Keyboard="Telephone"
+                               Placeholder="Optional"/>
+                    </Border>
+
+                    <Label Text="{Binding ProfileError}"
+                           IsVisible="{Binding HasProfileError}"
+                           TextColor="{StaticResource Danger}"
+                           FontSize="13"/>
+
+                    <Label Text="{Binding ProfileSuccess}"
+                           IsVisible="{Binding HasProfileSuccess}"
+                           TextColor="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                           FontSize="13"/>
+
+                    <Button Text="Save changes"
+                            Style="{StaticResource PrimaryButton}"
+                            Command="{Binding SaveProfileCommand}"
+                            IsEnabled="{Binding IsNotBusy}"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- ===== Change password ===== -->
+            <Border Style="{StaticResource CardStyle}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Change password" Style="{StaticResource SectionLabel}"/>
+                    <Label Text="Changing your password signs you out everywhere else."
+                           Style="{StaticResource MutedLabel}"/>
+
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding CurrentPassword}"
+                               IsPassword="True"
+                               Placeholder="Current password"/>
+                    </Border>
+
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding NewPassword}"
+                               IsPassword="True"
+                               Placeholder="New password (at least 8 characters)"/>
+                    </Border>
+
+                    <Border Stroke="{AppThemeBinding Light={StaticResource DividerLight}, Dark={StaticResource DividerDark}}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,0"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <Entry Style="{StaticResource FieldEntry}"
+                               Text="{Binding ConfirmPassword}"
+                               IsPassword="True"
+                               Placeholder="Confirm new password"/>
+                    </Border>
+
+                    <Label Text="{Binding PasswordError}"
+                           IsVisible="{Binding HasPasswordError}"
+                           TextColor="{StaticResource Danger}"
+                           FontSize="13"/>
+
+                    <Label Text="{Binding PasswordSuccess}"
+                           IsVisible="{Binding HasPasswordSuccess}"
+                           TextColor="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                           FontSize="13"/>
+
+                    <Button Text="Change password"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ChangePasswordCommand}"
+                            IsEnabled="{Binding IsNotBusy}"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- ===== Navigation ===== -->
+            <Border Style="{StaticResource CardStyle}" Padding="14,4">
+                <VerticalStackLayout Spacing="0">
+
+                    <Grid ColumnDefinitions="30,*,Auto" ColumnSpacing="8" Padding="0,12">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding NavigateCommand}"
+                                                  CommandParameter="addresses"/>
+                        </Grid.GestureRecognizers>
+                        <Label Text="📍" FontSize="18" VerticalOptions="Center"/>
+                        <Label Grid.Column="1" Text="Saved addresses"
+                               Style="{StaticResource BodyLabel}" VerticalOptions="Center"/>
+                        <Label Grid.Column="2" Text="›" FontSize="20"
+                               TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"
+                               VerticalOptions="Center"/>
+                    </Grid>
+
+                    <BoxView Style="{StaticResource SeparatorLine}"/>
+
+                    <Grid ColumnDefinitions="30,*,Auto" ColumnSpacing="8" Padding="0,12">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding NavigateCommand}"
+                                                  CommandParameter="wishlist"/>
+                        </Grid.GestureRecognizers>
+                        <Label Text="♡" FontSize="18" VerticalOptions="Center"/>
+                        <Label Grid.Column="1" Text="Wishlist"
+                               Style="{StaticResource BodyLabel}" VerticalOptions="Center"/>
+                        <Label Grid.Column="2" Text="›" FontSize="20"
+                               TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"
+                               VerticalOptions="Center"/>
+                    </Grid>
+
+                    <BoxView Style="{StaticResource SeparatorLine}"/>
+
+                    <Grid ColumnDefinitions="30,*,Auto,Auto" ColumnSpacing="8" Padding="0,12">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding NavigateCommand}"
+                                                  CommandParameter="notifications"/>
+                        </Grid.GestureRecognizers>
+                        <Label Text="🔔" FontSize="18" VerticalOptions="Center"/>
+                        <Label Grid.Column="1" Text="Notifications"
+                               Style="{StaticResource BodyLabel}" VerticalOptions="Center"/>
+                        <Border Grid.Column="2"
+                                IsVisible="{Binding HasUnread}"
+                                Padding="8,2"
+                                StrokeThickness="0"
+                                StrokeShape="RoundRectangle 10"
+                                BackgroundColor="{StaticResource Danger}"
+                                VerticalOptions="Center">
+                            <Label Text="{Binding UnreadText}" TextColor="White"
+                                   FontSize="11" FontAttributes="Bold"/>
+                        </Border>
+                        <Label Grid.Column="3" Text="›" FontSize="20"
+                               TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"
+                               VerticalOptions="Center"/>
+                    </Grid>
+
+                    <BoxView Style="{StaticResource SeparatorLine}"/>
+
+                    <Grid ColumnDefinitions="30,*,Auto" ColumnSpacing="8" Padding="0,12">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding NavigateCommand}"
+                                                  CommandParameter="//orders"/>
+                        </Grid.GestureRecognizers>
+                        <Label Text="📦" FontSize="18" VerticalOptions="Center"/>
+                        <Label Grid.Column="1" Text="My orders"
+                               Style="{StaticResource BodyLabel}" VerticalOptions="Center"/>
+                        <Label Grid.Column="2" Text="›" FontSize="20"
+                               TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"
+                               VerticalOptions="Center"/>
+                    </Grid>
+
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- ===== Admin hint (admins only) ===== -->
+            <Border Style="{StaticResource CardStyle}" IsVisible="{Binding IsAdmin}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Admin account" Style="{StaticResource SectionLabel}"/>
+                    <Label Text="Store management, the product catalogue and sales stats are in the Admin, Manage and Stats tabs."
+                           Style="{StaticResource MutedLabel}"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Sign out"
+                    Style="{StaticResource DangerButton}"
+                    Command="{Binding SignOutCommand}"
+                    Margin="0,4,0,16"/>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

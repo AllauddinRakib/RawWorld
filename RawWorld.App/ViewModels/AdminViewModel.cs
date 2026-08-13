@@ -30,11 +30,29 @@ public class AdminViewModel : BaseViewModel
 
     private async Task UpdateStatus(OrderModel order)
     {
-        var statuses = new[] { "Pending", "Processing", "Shipped", "Delivered", "Cancelled" };
+        // Only transitions the server will accept are offered. It enforces the same
+        // rules regardless, but showing options that always fail is just confusing.
+        var statuses = order.Status switch
+        {
+            "Pending" => new[] { "Processing", "Shipped", "Cancelled" },
+            "Processing" => ["Shipped", "Cancelled"],
+            "Shipped" => ["Delivered"],
+            _ => []
+        };
+
+        if (statuses.Length == 0)
+        {
+            await Shell.Current.DisplayAlert("Order #" + order.Id,
+                $"An order that is '{order.Status}' cannot change status.", "OK");
+            return;
+        }
+
         var choice = await Shell.Current.DisplayActionSheet(
             $"Update Order #{order.Id}", "Cancel", null, statuses);
         if (choice == null || choice == "Cancel") return;
-        await _api.UpdateOrderStatusAsync(order.Id, choice);
+
+        var (ok, error) = await _api.UpdateOrderStatusAsync(order.Id, choice);
+        if (!ok) await Shell.Current.DisplayAlert("Could not update", error ?? "Please try again.", "OK");
         await Load();
     }
 }

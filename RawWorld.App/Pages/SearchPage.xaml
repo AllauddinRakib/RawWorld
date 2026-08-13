@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RawWorld.App.Pages.SearchPage"
+             Title="Search"
+             BackgroundColor="{AppThemeBinding Light={StaticResource CanvasLight}, Dark={StaticResource CanvasDark}}">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+
+        <!-- Search bar + filter toggle -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="12,12,12,6">
+            <Border Style="{StaticResource CardStyle}" Padding="4,0">
+                <SearchBar Placeholder="Search products"
+                           Text="{Binding SearchText}"
+                           SearchCommand="{Binding SearchCommand}"
+                           BackgroundColor="Transparent"
+                           TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"
+                           PlaceholderColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"/>
+            </Border>
+            <Button Grid.Column="1"
+                    Text="{Binding FilterButtonText}"
+                    Style="{StaticResource SecondaryButton}"
+                    FontSize="13"
+                    Padding="12,0"
+                    Command="{Binding ToggleFiltersCommand}"/>
+        </Grid>
+
+        <!-- Filter panel -->
+        <Border Grid.Row="1"
+                Style="{StaticResource CardStyle}"
+                IsVisible="{Binding IsFilterVisible}"
+                Margin="12,0,12,6">
+            <VerticalStackLayout Spacing="10">
+
+                <Label Text="Category" Style="{StaticResource MutedLabel}"/>
+                <Picker ItemsSource="{Binding Categories}"
+                        ItemDisplayBinding="{Binding DisplayName}"
+                        SelectedItem="{Binding SelectedCategory}"
+                        Title="Category"
+                        TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"
+                        FontSize="14"/>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Min price" Style="{StaticResource MutedLabel}"/>
+                        <Entry Text="{Binding MinPriceText}"
+                               Style="{StaticResource FieldEntry}"
+                               Keyboard="Numeric"
+                               Placeholder="0"/>
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                        <Label Text="Max price" Style="{StaticResource MutedLabel}"/>
+                        <Entry Text="{Binding MaxPriceText}"
+                               Style="{StaticResource FieldEntry}"
+                               Keyboard="Numeric"
+                               Placeholder="Any"/>
+                    </VerticalStackLayout>
+                </Grid>
+
+                <Label Text="Minimum rating" Style="{StaticResource MutedLabel}"/>
+                <Picker ItemsSource="{Binding RatingOptions}"
+                        SelectedIndex="{Binding SelectedRatingIndex}"
+                        Title="Minimum rating"
+                        TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"
+                        FontSize="14"/>
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="In stock only"
+                           Style="{StaticResource BodyLabel}"
+                           VerticalOptions="Center"/>
+                    <Switch Grid.Column="1"
+                            IsToggled="{Binding InStockOnly}"
+                            OnColor="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"/>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="On offer only"
+                           Style="{StaticResource BodyLabel}"
+                           VerticalOptions="Center"/>
+                    <Switch Grid.Column="1"
+                            IsToggled="{Binding OnOfferOnly}"
+                            OnColor="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"/>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Text="Apply"
+                            Style="{StaticResource PrimaryButton}"
+                            HeightRequest="44"
+                            Command="{Binding ApplyFiltersCommand}"/>
+                    <Button Grid.Column="1"
+                            Text="Clear"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ClearFiltersCommand}"/>
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Error banner + sort + result count -->
+        <VerticalStackLayout Grid.Row="2" Spacing="6">
+            <Border IsVisible="{Binding HasError}"
+                    BackgroundColor="{StaticResource DangerLight}"
+                    Stroke="Transparent"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="12"
+                    Margin="12,0">
+                <Label Text="{Binding ErrorMessage}" TextColor="White" FontSize="13"/>
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="12,0,12,6">
+                <Border Style="{StaticResource CardStyle}" Padding="10,0">
+                    <Picker ItemsSource="{Binding SortOptions}"
+                            SelectedIndex="{Binding SelectedSortIndex}"
+                            Title="Sort by"
+                            TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"
+                            FontSize="13"/>
+                </Border>
+                <Label Grid.Column="1"
+                       Text="{Binding ResultCountText}"
+                       Style="{StaticResource MutedLabel}"
+                       VerticalOptions="Center"/>
+            </Grid>
+        </VerticalStackLayout>
+
+        <!-- Results -->
+        <RefreshView Grid.Row="3"
+                     Command="{Binding RefreshCommand}"
+                     IsRefreshing="{Binding IsRefreshing}">
+            <CollectionView ItemsSource="{Binding Results}"
+                            Margin="12,0,12,0"
+                            RemainingItemsThreshold="4"
+                            RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
+
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical"
+                                     Span="2"
+                                     HorizontalItemSpacing="10"
+                                     VerticalItemSpacing="10"/>
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardStyle}" Padding="0">
+                            <Grid RowDefinitions="130,Auto,Auto,Auto,Auto" RowSpacing="0">
+
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                                  Path=BindingContext.OpenProductCommand}"
+                                        CommandParameter="{Binding Id}"/>
+                                </Grid.GestureRecognizers>
+
+                                <BoxView Grid.Row="0"
+                                         Color="{AppThemeBinding Light={StaticResource BrandTint}, Dark={StaticResource BrandTintDark}}"/>
+                                <Image Grid.Row="0"
+                                       Source="{Binding PrimaryImage}"
+                                       Aspect="AspectFill"/>
+
+                                <Border Grid.Row="0"
+                                        IsVisible="{Binding IsOnOffer}"
+                                        InputTransparent="True"
+                                        BackgroundColor="{StaticResource Danger}"
+                                        Stroke="Transparent"
+                                        StrokeShape="RoundRectangle 10"
+                                        Padding="7,2"
+                                        Margin="8"
+                                        HorizontalOptions="Start"
+                                        VerticalOptions="Start">
+                                    <Label Text="{Binding DiscountText}"
+                                           TextColor="White"
+                                           FontSize="11"
+                                           FontAttributes="Bold"/>
+                                </Border>
+
+                                <Label Grid.Row="1"
+                                       Text="{Binding Name}"
+                                       Style="{StaticResource BodyLabel}"
+                                       FontAttributes="Bold"
+                                       LineBreakMode="TailTruncation"
+                                       MaxLines="2"
+                                       Margin="10,8,10,0"/>
+
+                                <Label Grid.Row="2"
+                                       Text="{Binding RatingText}"
+                                       Style="{StaticResource MutedLabel}"
+                                       Margin="10,2,10,0"/>
+
+                                <HorizontalStackLayout Grid.Row="3" Spacing="6" Margin="10,4,10,0">
+                                    <Label Text="{Binding PriceText}"
+                                           Style="{StaticResource PriceLabel}"
+                                           VerticalOptions="Center"/>
+                                    <Label Text="{Binding CompareAtPriceText}"
+                                           Style="{StaticResource StrikePriceLabel}"
+                                           IsVisible="{Binding IsOnOffer}"
+                                           VerticalOptions="Center"/>
+                                </HorizontalStackLayout>
+
+                                <Label Grid.Row="4"
+                                       Text="{Binding StockText}"
+                                       Style="{StaticResource MutedLabel}"
+                                       Margin="10,2,10,10"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout HorizontalOptions="Center"
+                                         VerticalOptions="Center"
+                                         Spacing="10"
+                                         Padding="24,60,24,0">
+                        <Label Text="🔍" FontSize="52" HorizontalOptions="Center"/>
+                        <Label Text="No products match those filters"
+                               Style="{StaticResource TitleLabel}"
+                               FontSize="18"
+                               HorizontalTextAlignment="Center"/>
+                        <Label Text="Try a wider price range or a different category."
+                               Style="{StaticResource MutedLabel}"
+                               HorizontalTextAlignment="Center"/>
+                        <Button Text="Clear filters"
+                                Style="{StaticResource SecondaryButton}"
+                                HorizontalOptions="Center"
+                                Padding="18,0"
+                                Command="{Binding ClearFiltersCommand}"/>
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+            </CollectionView>
+        </RefreshView>
+
+        <!-- Paging indicator -->
+        <ActivityIndicator Grid.Row="4"
+                           IsRunning="{Binding IsLoadingMore}"
+                           IsVisible="{Binding IsLoadingMore}"
+                           Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                           HeightRequest="28"
+                           Margin="0,8"/>
+
+        <!-- First-load indicator -->
+        <ActivityIndicator Grid.Row="3"
+                           IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           Color="{AppThemeBinding Light={StaticResource Brand}, Dark={StaticResource BrandLight}}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+
+        <!-- Suggestion overlay: floats over the results, declared last so it sits on top -->
+        <Border Grid.Row="3"
+                Style="{StaticResource CardStyle}"
+                Padding="0"
+                Margin="12,0"
+                IsVisible="{Binding HasSuggestions}"
+                VerticalOptions="Start">
+            <CollectionView ItemsSource="{Binding Suggestions}" HeightRequest="200">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Padding="14,12">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}},
+                                              Path=BindingContext.SuggestionCommand}"
+                                    CommandParameter="{Binding .}"/>
+                            </Grid.GestureRecognizers>
+                            <Label Text="{Binding Icon}" FontSize="15" VerticalOptions="Center"/>
+                            <Label Grid.Column="1"
+                                   Text="{Binding Text}"
+                                   Style="{StaticResource BodyLabel}"
+                                   LineBreakMode="TailTruncation"
+                                   VerticalOptions="Center"/>
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+                <CollectionView.EmptyView>
+                    <Label Text="No matches"
+                           Style="{StaticResource MutedLabel}"
+                           Margin="14,12"/>
+                </CollectionView.EmptyView>
+            </CollectionView>
+        </Border>
+    </Grid>
+</ContentPage>

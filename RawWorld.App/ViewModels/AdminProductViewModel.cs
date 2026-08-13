@@ -15,6 +15,7 @@ public class AdminProductViewModel : BaseViewModel
     public string NewName { get; set; } = "";
     public string NewDescription { get; set; } = "";
     public string NewPrice { get; set; } = "";
+    public string NewCompareAtPrice { get; set; } = "";
     public string NewStock { get; set; } = "";
     public string NewImageUrls { get; set; } = "";
     public CategoryModel? SelectedCategory { get; set; }
@@ -66,6 +67,7 @@ public class AdminProductViewModel : BaseViewModel
         NewName = p.Name;
         NewDescription = p.Description;
         NewPrice = p.Price.ToString("F2");
+        NewCompareAtPrice = p.CompareAtPrice?.ToString("F2") ?? "";
         NewStock = p.Stock.ToString();
         NewImageUrls = string.Join(", ", p.ImageUrls);
         SelectedCategory = Categories.FirstOrDefault(c => c.Id == p.CategoryId);
@@ -76,6 +78,7 @@ public class AdminProductViewModel : BaseViewModel
     {
         _editingProductId = null;
         NewName = ""; NewDescription = ""; NewPrice = ""; NewStock = ""; NewImageUrls = "";
+        NewCompareAtPrice = "";
         SelectedCategory = Categories.FirstOrDefault();
         NotifyFormChanged();
     }
@@ -85,6 +88,7 @@ public class AdminProductViewModel : BaseViewModel
         OnPropertyChanged(nameof(NewName));
         OnPropertyChanged(nameof(NewDescription));
         OnPropertyChanged(nameof(NewPrice));
+        OnPropertyChanged(nameof(NewCompareAtPrice));
         OnPropertyChanged(nameof(NewStock));
         OnPropertyChanged(nameof(NewImageUrls));
         OnPropertyChanged(nameof(SelectedCategory));
@@ -115,16 +119,30 @@ public class AdminProductViewModel : BaseViewModel
             return;
         }
 
+        // Blank means "not on offer"; a value must parse and sit above the sale price
+        // or the savings badge would be nonsense.
+        decimal? compareAtPrice = null;
+        if (!string.IsNullOrWhiteSpace(NewCompareAtPrice))
+        {
+            if (!decimal.TryParse(NewCompareAtPrice, out var wasPrice) || wasPrice <= price)
+            {
+                await Shell.Current.DisplayAlert("Error",
+                    "The 'was' price must be a number greater than the current price.", "OK");
+                return;
+            }
+            compareAtPrice = wasPrice;
+        }
+
         var imageUrls = NewImageUrls.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
 
         IsBusy = true;
         bool success;
         if (IsEditing)
             success = await _api.UpdateProductAsync(_editingProductId!.Value, NewName, NewDescription,
-                price, stock, SelectedCategory?.Id, imageUrls);
+                price, compareAtPrice, stock, SelectedCategory?.Id, imageUrls);
         else
-            success = await _api.CreateProductAsync(NewName, NewDescription, price, stock,
-                SelectedCategory?.Id, imageUrls) != null;
+            success = await _api.CreateProductAsync(NewName, NewDescription, price, compareAtPrice,
+                stock, SelectedCategory?.Id, imageUrls) != null;
         IsBusy = false;
 
         if (success)

@@ -49,12 +49,16 @@ public class OrderDetailViewModel : BaseViewModel
         if (!confirm) return;
 
         IsBusy = true;
-        var success = await _api.CancelOrderAsync(Id);
+        var (success, error) = await _api.CancelOrderAsync(Id);
         IsBusy = false;
 
         if (!success)
         {
-            await Shell.Current.DisplayAlert("Error", "This order can no longer be cancelled.", "OK");
+            // The server explains why (already shipped, already cancelled, someone else
+            // moved it) -- that is more useful than a generic message.
+            await Shell.Current.DisplayAlert("Could not cancel",
+                error ?? "This order can no longer be cancelled.", "OK");
+            await Load();
             return;
         }
         await Load();
