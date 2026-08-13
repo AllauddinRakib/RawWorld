@@ -5,12 +5,14 @@ using RawWorld.API.Data;
 using RawWorld.API.DTOs;
 using RawWorld.API.Models;
 
+public enum CouponCreateOutcome { Success, CodeTaken }
+
 public interface ICouponService
 {
     Task<CouponValidationDto> ValidateAsync(string code, decimal subtotal);
     Task<Coupon?> FindRedeemableAsync(string code, decimal subtotal);
     Task<List<CouponDto>> GetAllAsync();
-    Task<CouponDto> CreateAsync(CreateCouponDto dto);
+    Task<(CouponCreateOutcome Outcome, CouponDto? Coupon)> CreateAsync(CreateCouponDto dto);
     Task<bool> DeleteAsync(int id);
 }
 
@@ -47,19 +49,36 @@ public class CouponService(AppDbContext db) : ICouponService
     public async Task<List<CouponDto>> GetAllAsync() =>
         await db.Coupons.Select(c => ToDto(c)).ToListAsync();
 
-    public async Task<CouponDto> CreateAsync(CreateCouponDto dto)
+    public async Task<(CouponCreateOutcome, CouponDto?)> CreateAsync(CreateCouponDto dto)
     {
+        // Redemption matches codes case-insensitively, so they are stored in one
+        // canonical case; otherwise "SAVE10" and "save10" would both satisfy the
+        // unique index while behaving as the same coupon.
+        var code = dto.Code.Trim().ToUpperInvariant();
+        if (await db.Coupons.AnyAsync(c => c.Code == code))
+            return (CouponCreateOutcome.CodeTaken, null);
+
         var coupon = new Coupon
         {
-            Code = dto.Code.ToUpper(),
+            Code = code,
             DiscountPercent = dto.DiscountPercent,
             MinOrderAmount = dto.MinOrderAmount,
             ExpiresAt = dto.ExpiresAt,
             MaxRedemptions = dto.MaxRedemptions
         };
         db.Coupons.Add(coupon);
-        await db.SaveChangesAsync();
-        return ToDto(coupon);
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Two concurrent creates raced past the check above; the unique index on
+            // Code is the real guard, this just makes the loser fail cleanly.
+            db.Entry(coupon).State = EntityState.Detached;
+            return (CouponCreateOutcome.CodeTaken, null);
+        }
+        return (CouponCreateOutcome.Success, ToDto(coupon));
     }
 
     public async Task<bool> DeleteAsync(int id)

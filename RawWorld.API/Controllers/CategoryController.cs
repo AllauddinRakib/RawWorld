@@ -8,6 +8,9 @@ using RawWorld.API.Services;
 [ApiController, Route("api/categories")]
 public class CategoryController(ICategoryService svc) : ControllerBase
 {
+    // Public browsing. The authorization fallback policy denies by default, so this
+    // must opt out explicitly.
+    [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> GetAll() => Ok(await svc.GetAllAsync());
 

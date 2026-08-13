@@ -43,10 +43,13 @@ Admin:
 - Order status management
 - Analytics dashboard: total revenue, orders by status, top-selling products, low-stock alerts
 
-Demo accounts seeded on first run:
+Demo accounts, seeded **only when running in the Development environment**:
 - Admin: `admin@rawworld.com` / `Admin@123`
 - Customer: `demo@rawworld.com` / `Demo@123`
 - Coupon code: `WELCOME10` (10% off orders over £10)
+
+> These are local development logins and are published here deliberately. They are
+> never created outside Development — see [Bootstrapping an administrator](#bootstrapping-an-administrator).
 
 ## How to Run
 
@@ -81,7 +84,22 @@ Demo accounts seeded on first run:
 ### Database
 - Schema is auto-created via EF Core migrations on API startup
 - Raw SQL script available in `DatabaseScripts/RawWorld_Schema.sql`
-- Default admin: `admin@rawworld.com` / `Admin@123`
+- Development-only admin: `admin@rawworld.com` / `Admin@123`
+
+### Bootstrapping an administrator
+
+Outside Development, no administrator is created unless you supply credentials, and
+the sample catalogue is not seeded. Set both of these and restart:
+
+```
+Seed__AdminEmail=you@example.com
+Seed__AdminPassword=<a password that has never appeared in this repository>
+```
+
+If they are absent, the API starts normally, logs a warning and creates no
+administrator. This is deliberate: a fresh deployment with no admin is a much better
+outcome than one carrying the default password printed above, which anyone reading
+this file would know.
 
 ### Tests
 `RawWorld.API.Tests` covers the business logic that matters most for correctness
@@ -107,6 +125,8 @@ in any real deployment instead of committing a config file:
 | `Jwt:Issuer` / `Jwt:Audience` | `Jwt__Issuer` / `Jwt__Audience` | Any stable string identifying this API/app pair |
 | `Jwt:ExpiryMinutes` | `Jwt__ExpiryMinutes` | Access token lifetime |
 | `Cors:AllowedOrigins` | `Cors__AllowedOrigins__0`, `__1`, ... | Only relevant if a browser-based client is added later — the MAUI app is unaffected by CORS |
+| `Seed:AdminEmail` / `Seed:AdminPassword` | `Seed__AdminEmail` / `Seed__AdminPassword` | Required outside Development to create the first administrator |
+| `Network:TrustedProxies` | `Network__TrustedProxies__0`, `__1`, ... | IP addresses of reverse proxies in front of the API. Only set this for proxies you control — it makes the API trust their `X-Forwarded-For` header when rate limiting. Leave unset when the API is directly exposed. |
 
 ## Production readiness notes
 

@@ -17,5 +17,9 @@
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="7.3.1" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<InternalsVisibleTo Include="RawWorld.API.Tests" />
+	</ItemGroup>
+
 </Project>
  
